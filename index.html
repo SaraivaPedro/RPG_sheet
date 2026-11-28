@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ficha de RPG</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e0f1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ficha">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#0e0f1a;--card:#171829;--line:#2a2c45;--text:#e8e9f5;--mut:#8b8fa3;--acc:#7ed321;--on:#0e0f1a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f1f2f8;--card:#fff;--line:#d9dbea;--text:#1b1c2e;--mut:#5d6178;--acc:#5aa312;--on:#fff;color-scheme:light}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+[hidden]{display:none!important}
+main{max-width:640px;margin:0 auto;padding:0 14px 40px}
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;display:flex;gap:6px;max-width:640px;margin:0 auto;padding:10px 14px;background:var(--bg)}
+.tabs button{flex:1;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:10px;font-weight:700;font-size:14px}
+.tabs button.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.h{display:inline-block;margin:22px 0 10px;padding:5px 18px 5px 12px;background:var(--acc);color:var(--on);font-weight:900;font-size:17px;letter-spacing:.2px;clip-path:polygon(0 10%,4% 0,96% 8%,100% 0,97% 90%,100% 100%,3% 94%)}
+input,select,textarea{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+textarea{resize:vertical;min-height:84px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.f{display:block;font-size:12px;color:var(--mut);font-weight:700}
+.f>*{margin-top:4px;color:var(--text);font-weight:400;font-size:15px}
+.pt{display:block;position:relative;height:230px;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden;cursor:pointer}
+.pt img{width:100%;height:100%;object-fit:cover;display:block}
+.pt span{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:13px;text-align:center;padding:10px}
+.nm{margin-top:8px;text-align:center;font-weight:900;font-size:20px;letter-spacing:3px}
+.ac{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.ac b{font-size:12px;color:var(--mut)}
+.ac select{padding:7px 4px;text-align:center}
+.ex{display:inline-block;min-width:34px;padding:2px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-weight:800;font-size:13px}
+.ex.neg{color:#ff6b6b;border-color:#ff6b6b}
+small{display:block;color:var(--mut);font-size:11px;line-height:1.2}
+.bar{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
+.bh{display:flex;align-items:center;gap:8px}
+.tag{font-weight:900;font-size:14px;padding:3px 12px;color:#fff;clip-path:polygon(0 0,100% 6%,96% 100%,0 94%);min-width:84px}
+.bh input{width:64px;text-align:center;font-weight:800}
+.bh i{font-style:normal;color:var(--mut)}
+.track{height:12px;border-radius:99px;background:var(--bg);border:1px solid var(--line);margin:10px 0;overflow:hidden}
+.track u{display:block;height:100%;transition:width .2s}
+.btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.btns button{padding:9px 0;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-weight:800;font-size:15px}
+.btns button:active{background:var(--acc);color:var(--on)}
+.shield{position:relative;width:96px;margin:14px auto 10px}
+.shield svg{display:block;width:96px;height:auto}
+.shield input{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:52px;text-align:center;background:transparent;border:0;font-weight:900;font-size:26px;padding:0}
+.sg{margin-bottom:12px}
+.sg>b{display:block;margin:12px 0 6px;font-size:13px;color:var(--acc)}
+.sk{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:6px}
+.sk>span{font-weight:700}
+.sc{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:92px}
+.sc select{width:auto;padding:4px 6px;font-size:13px}
+.sc .r{display:flex;align-items:center;gap:4px}
+.die{display:block}
+.cd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
+.cdh{display:flex;gap:6px;margin-bottom:6px}
+.ct{font-weight:800}
+.x{border:1px solid var(--line);background:var(--bg);color:var(--mut);border-radius:8px;width:42px}
+.cfm{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;color:var(--mut)}
+.cfm span{flex:1}
+.cfm button{padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-weight:700}
+.cfm [data-yes]{background:#e5484d;border-color:#e5484d;color:#fff}
+.add{width:100%;padding:11px;border-radius:10px;border:0;background:var(--acc);color:var(--on);font-weight:900;margin:8px 0}
+.empty{color:var(--mut);text-align:center;margin:24px 0}
+details{margin-top:24px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+summary{font-weight:700;color:var(--mut)}
+details button{margin:8px 6px 0 0;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-weight:700}
+.mb{flex:none!important;width:46px;display:grid;place-items:center;padding:0!important}
+.mb svg{width:20px;height:20px}
+#dr{position:fixed;inset:0;z-index:20}
+.scrim{position:absolute;inset:0;border:0;background:#0009;width:100%}
+.panel{position:absolute;left:0;top:0;bottom:0;width:min(78vw,300px);background:var(--card);border-right:1px solid var(--line);padding:calc(16px + env(safe-area-inset-top,0px)) 14px 16px;animation:sl .18s ease-out}
+@keyframes sl{from{transform:translateX(-100%)}}
+.panel b{display:inline-block;margin-bottom:14px;color:var(--acc);font-size:18px;font-weight:900}
+.mi{display:block;width:100%;text-align:left;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-weight:700;font-size:15px}
+.pg{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.pc{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;min-height:190px;color:var(--text);font:inherit;text-align:left}
+.pc.cur{border-color:var(--acc)}
+.pc>img,.noimg{width:100%;height:130px;object-fit:cover;display:grid;place-items:center;background:var(--bg)}
+.pi{padding:8px 10px}
+.pi b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rn{padding:4px 6px;font-weight:700}
+.pb{position:absolute;top:6px;left:6px;display:flex;gap:4px}
+.pb button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#0e0f1acc;color:#fff;font-size:14px;padding:0}
+.pc.new{align-items:center;justify-content:center;border-style:dashed;color:var(--acc);font-weight:800;font-size:15px;background:transparent;text-align:center}
+.pc .cfm{position:absolute;inset:auto 0 0 0;margin:0;padding:8px;background:var(--card);flex-wrap:wrap}
+.cfm [data-cyes]{background:#e5484d;border-color:#e5484d;color:#fff}
+#warn{margin:8px 0;padding:10px;border-radius:10px;background:#e5484d;color:#fff;font-size:13px}
+</style>
+</head>
+<body>
+<nav class="tabs"><button id="mbtn" class="mb" aria-label="Abrir menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button data-tab="ficha" class="on">Ficha</button><button data-tab="habs">Habilidades</button><button data-tab="itens">Itens</button></nav>
+<main>
+<div id="warn" role="alert" hidden>Não foi possível salvar: o armazenamento do navegador está cheio. Faça um backup e exclua personagens ou fotos.</div>
+<section data-sec="ficha">
+  <label class="pt"><img id="img" alt="Retrato do personagem" hidden><span id="ph">Toque para adicionar uma foto</span><input id="file" type="file" accept="image/*" hidden></label>
+  <input class="nm" data-b="name" placeholder="NOME DO PERSONAGEM" aria-label="Nome do personagem">
+  <div class="h">Atributos</div>
+  <div id="attrs" class="g3"></div>
+  <div class="h">Informações do personagem</div>
+  <div class="g3">
+    <label class="f">Idade<input data-b="idade" inputmode="numeric"></label>
+    <label class="f">Perfil<select data-b="perfil"><option value="">Escolher</option><option>Analista</option><option>Executor</option><option>Vigilante</option></select></label>
+    <label class="f">NEX<input data-b="nex" placeholder="0%"></label>
+  </div>
+  <div class="h">Status</div>
+  <div id="bars"></div>
+  <div class="shield">
+    <svg viewBox="0 0 100 112" aria-hidden="true"><path d="M50 5 90 20v36c0 26-18 42-40 51C28 98 10 82 10 56V20z" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linejoin="round"/></svg>
+    <input data-b="escudo" inputmode="numeric" aria-label="Valor do escudo">
+  </div>
+  <label class="f">Resistências<textarea data-b="resist" rows="3"></textarea></label>
+  <div class="h">Perícias</div>
+  <div id="sk"></div>
+  <details>
+    <summary>Backup da ficha</summary>
+    <small style="margin-top:8px">Gere o texto, copie e guarde onde quiser. Para restaurar, cole aqui e toque em Importar: os personagens são adicionados à lista, sem apagar os atuais.</small>
+    <textarea id="bk" rows="4" style="margin-top:8px"></textarea>
+    <button id="bkgen">Backup deste personagem</button><button id="bkall">Backup de todos</button><button id="bkimp">Importar</button>
+    <small id="bkmsg"></small>
+  </details>
+</section>
+<section data-sec="chars" hidden><div class="h">Personagens</div><small id="chmsg" style="margin-bottom:8px"></small><div id="chars" class="pg"></div></section>
+<section data-sec="habs" hidden></section>
+<section data-sec="itens" hidden></section>
+</main>
+<aside id="dr" hidden><button class="scrim" data-close aria-label="Fechar menu"></button><div class="panel"><b>Menu</b><button class="mi" data-go="chars">Personagens</button></div></aside>
+<script>
+const KEY="ficha-rpg-v2",OLD="ficha-rpg-v1",MAX=30,DICE=[2,4,6,8,10,12,20],$=s=>document.querySelector(s);
+const NAMES={2:"Debilitado",4:"Destreinado",6:"Treinado",8:"Mestre",10:"Grande Mestre",12:"Sobre-Humano",20:"Transcendente"};
+const EXTRA={2:-2,4:0,6:0,8:2,10:2,12:3,20:3};
+const COL={2:"#e5484d",4:"#8b8fa3",6:"#46c46a",8:"#a78bfa",10:"#f5b942",12:"#ff8a3d",20:"#f472b6"};
+const SHAPE={2:"50,8 92,86 8,86",4:"50,8 92,86 8,86",6:"50,5 90,28 90,72 50,95 10,72 10,28",8:"50,3 95,50 50,97 5,50",10:"50,3 94,42 50,97 6,42",12:"50,3 94,35 77,90 23,90 6,35",20:"50,3 92,27 92,73 50,97 8,73 8,27"};
+const LINES={10:"M50 3V54M6 42 50 54 94 42M50 54V97",12:"M50 30 72 46 63.5 73.5 36.5 73.5 28 46ZM50 3V30M94 35 72 46M77 90 63.5 73.5M23 90 36.5 73.5M6 35 28 46"};
+const AT=[["fisico","Físico"],["mente","Mente"],["emocao","Emoção"]];
+const SK={fisico:["Velocidade","Força","Vigor","Luta","Reflexos"],mente:["Conhecimento","Atenção","Ocultismo","Tática","Medicina"],emocao:["Vontade","Intuição","Enganação","Diplomacia","Intimidação"]};
+const BARS=[["vida","VIDA","#e5484d"],["nocaute","NOCAUTE","#d9822b"],["pd","PD","#5b6cf0"]];
+const LISTS=[["habs","Habilidades"],["itens","Itens"]];
+const def=()=>({name:"",portrait:"",idade:"",perfil:"",nex:"",escudo:7,resist:"",attrs:{},skills:{},bars:{vida:{c:"",m:""},nocaute:{c:"",m:""},pd:{c:"",m:""}},habs:[],itens:[]});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let DB=null,S;
+try{DB=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
+if(!DB||!Array.isArray(DB.chars)){
+  DB={cur:"",chars:[]};
+  try{const o=JSON.parse(localStorage.getItem(OLD)||"null");if(o&&typeof o==="object")DB.chars.push(o)}catch(e){}
+}
+if(!DB.chars.length)DB.chars.push({});
+DB.chars=DB.chars.map(c=>Object.assign(def(),c,{id:c.id||uid()}));
+S=DB.chars.find(c=>c.id===DB.cur)||DB.chars[0];DB.cur=S.id;
+let tm;const save=()=>{clearTimeout(tm);tm=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(DB));$("#warn").hidden=true}catch(e){$("#warn").hidden=false}},250)};
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+
+function die(n,sz){
+  if(!n)return `<svg class="die" width="${sz}" height="${sz}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--line)" stroke-width="6" stroke-dasharray="10 8"/></svg>`;
+  return `<svg class="die" width="${sz}" height="${sz}" viewBox="0 0 100 100"><polygon points="${SHAPE[n]}" fill="${COL[n]}33" stroke="${COL[n]}" stroke-width="6" stroke-linejoin="round"/><path d="${LINES[n]||""}" fill="none" stroke="${COL[n]}" stroke-width="3" stroke-linejoin="round" opacity=".75"/><text x="50" y="${n<5?70:n>9?66:60}" text-anchor="middle" font-size="${n>9?28:38}" font-weight="800" fill="var(--text)" stroke="var(--card)" stroke-width="4" paint-order="stroke" font-family="system-ui,sans-serif">${n}</text></svg>`;
+}
+function ex(n){
+  if(!n)return `<span class="ex">—</span>`;
+  const e=EXTRA[n],t=e<0?"2 dados, pior":e==0?"1 dado":(e==2?"2":"3")+" dados, maior";
+  return `<span class="ex ${e<0?"neg":""}">${e>0?"+":""}${e}</span><small>${t}</small>`;
+}
+const opts=(v,names)=>`<option value="">—</option>`+DICE.map(d=>`<option value="${d}" ${v==d?"selected":""}>${names?`d${d} ${NAMES[d]}`:"d"+d}</option>`).join("");
+
+function rAttrs(){
+  $("#attrs").innerHTML=AT.map(([k,n])=>`<div class="ac"><b>${n}</b>${die(S.attrs[k],54)}<select data-a="${k}" aria-label="Dado de ${n}">${opts(S.attrs[k],false)}</select>${ex(S.attrs[k])}</div>`).join("");
+}
+function rSkills(){
+  $("#sk").innerHTML=AT.map(([k,n])=>`<div class="sg"><b>${n}</b>`+SK[k].map(s=>{
+    const v=S.skills[s]===undefined?4:S.skills[s],a=S.attrs[k];
+    return `<div class="sk"><span>${s}</span>
+    <div class="sc"><div class="r">${die(v,26)}<select data-sk="${s}" aria-label="Treinamento em ${s}">${opts(v,true)}</select></div>${ex(v)}</div>
+    <div class="sc"><div class="r">${die(a,26)}<small>${n}</small></div>${ex(a)}</div></div>`}).join("")+`</div>`).join("");
+}
+function rBars(){
+  $("#bars").innerHTML=BARS.map(([k,n,c])=>`<div class="bar" data-k="${k}"><div class="bh"><span class="tag" style="background:${c}">${n}</span>
+  <input data-f="c" inputmode="numeric" aria-label="${n} atual"><i>/</i><input data-f="m" inputmode="numeric" aria-label="${n} máximo"></div>
+  <div class="track"><u style="background:${c}"></u></div>
+  <div class="btns"><button data-d="-5">&lt;&lt;</button><button data-d="-1">&lt;</button><button data-d="1">&gt;</button><button data-d="5">&gt;&gt;</button></div></div>`).join("");
+  BARS.forEach(([k])=>upBar(k,true));
+}
+function upBar(k,fill){
+  const el=$(`.bar[data-k="${k}"]`),b=S.bars[k],c=Number(b.c)||0,m=Number(b.m)||0;
+  if(fill){el.querySelector('[data-f="c"]').value=b.c;el.querySelector('[data-f="m"]').value=b.m}
+  el.querySelector("u").style.width=(m>0?Math.max(0,Math.min(100,c/m*100)):0)+"%";
+}
+function rCards(kind){
+  const q=($("#f-"+kind).value||"").toLowerCase();
+  const l=S[kind].filter(c=>(c.t+" "+c.x).toLowerCase().includes(q));
+  $("#l-"+kind).innerHTML=l.map(c=>`<div class="cd" data-id="${c.id}"><div class="cdh"><input class="ct" placeholder="Título" value="${esc(c.t)}" aria-label="Título"><button class="x" data-del aria-label="Apagar card">✕</button></div><textarea placeholder="Descrição" aria-label="Descrição">${esc(c.x)}</textarea></div>`).join("")||`<p class="empty">Nenhum card aqui. Toque em Novo card para criar.</p>`;
+}
+function build(){
+  LISTS.forEach(([k,n])=>{$(`[data-sec="${k}"]`).innerHTML=`<div class="h">${n}</div><input id="f-${k}" placeholder="Filtrar ${n.toLowerCase()}" aria-label="Filtrar"><button class="add" data-add="${k}">Novo card</button><div id="l-${k}" data-kind="${k}"></div>`;rCards(k)});
+}
+function setPortrait(){const i=$("#img");i.hidden=!S.portrait;if(S.portrait)i.src=S.portrait;$("#ph").hidden=!!S.portrait}
+function init(){
+  document.querySelectorAll("[data-b]").forEach(e=>e.value=S[e.dataset.b]??"");
+  rAttrs();rSkills();rBars();build();setPortrait();
+}
+
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.dataset.b){S[t.dataset.b]=t.value;save()}
+  else if(t.dataset.f){const k=t.closest(".bar").dataset.k;S.bars[k][t.dataset.f]=t.value;upBar(k);save()}
+  else if(t.id&&t.id.startsWith("f-")){rCards(t.id.slice(2))}
+  else if(t.closest(".cd")){
+    const kind=t.closest("[data-kind]").dataset.kind,c=S[kind].find(x=>x.id==t.closest(".cd").dataset.id);
+    if(c){if(t.classList.contains("ct"))c.t=t.value;else c.x=t.value;save()}
+  }
+});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.a){S.attrs[t.dataset.a]=+t.value||0;rAttrs();rSkills();save()}
+  else if(t.dataset.sk){S.skills[t.dataset.sk]=+t.value||0;rSkills();save()}
+  else if(t.dataset.b){S[t.dataset.b]=t.value;save()}
+});
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.tab){
+    document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("on",b===t));
+    document.querySelectorAll("[data-sec]").forEach(s=>s.hidden=s.dataset.sec!==t.dataset.tab);window.scrollTo(0,0);
+  }else if(t.dataset.d){
+    const k=t.closest(".bar").dataset.k,b=S.bars[k];
+    const n=Math.max(0,(Number(b.c)||0)+Number(t.dataset.d));
+    b.c=n;upBar(k,true);save();
+  }else if(t.dataset.add){
+    S[t.dataset.add].unshift({id:Date.now()+Math.random(),t:"",x:""});rCards(t.dataset.add);save();
+  }else if(t.hasAttribute("data-del")){
+    const cd=t.closest(".cd");
+    if(!cd.querySelector(".cfm"))cd.insertAdjacentHTML("beforeend",`<div class="cfm"><span>Apagar este card?</span><button data-yes>Apagar</button><button data-no>Cancelar</button></div>`);
+  }else if(t.hasAttribute("data-no")){
+    t.closest(".cfm").remove();
+  }else if(t.hasAttribute("data-yes")){
+    const kind=t.closest("[data-kind]").dataset.kind,id=t.closest(".cd").dataset.id;
+    S[kind]=S[kind].filter(x=>x.id!=id);rCards(kind);save();
+  }else if(t.id==="bkgen"){
+    const a=$("#bk");a.value=JSON.stringify(S);a.select();
+    let ok=false;try{ok=document.execCommand("copy")}catch(_){}
+    $("#bkmsg").textContent=ok?"Backup copiado. Cole em um lugar seguro.":"Selecione o texto e copie para guardar.";
+  }else if(t.id==="bkall"){
+    const a=$("#bk");a.value=JSON.stringify({chars:DB.chars});a.select();
+    let ok=false;try{ok=document.execCommand("copy")}catch(_){}
+    $("#bkmsg").textContent=ok?"Backup de todos copiado. Cole em um lugar seguro.":"Selecione o texto e copie para guardar.";
+  }else if(t.id==="bkimp"){
+    try{
+      const o=JSON.parse($("#bk").value),l=Array.isArray(o.chars)?o.chars:[o];
+      if(!l.length||!l[0]||typeof l[0]!=="object")throw 0;
+      let n=0;for(const c of l){if(DB.chars.length>=MAX)break;DB.chars.push(Object.assign(def(),c,{id:uid()}));n++}
+      save();$("#bkmsg").textContent=n?n+" personagem(ns) importado(s). Veja em Menu > Personagens.":"Limite de "+MAX+" personagens atingido."}
+    catch(_){$("#bkmsg").textContent="Esse texto não é um backup válido."}
+  }
+});
+$("#file").addEventListener("change",e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
+    const s=Math.min(1,400/Math.max(im.width,im.height)),c=document.createElement("canvas");
+    c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+    S.portrait=c.toDataURL("image/jpeg",.75);setPortrait();save()};im.src=r.result};r.readAsDataURL(f);
+});
+function showSec(n){
+  document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===n));
+  document.querySelectorAll("[data-sec]").forEach(x=>x.hidden=x.dataset.sec!==n);
+  if(n==="chars")rChars();window.scrollTo(0,0);
+}
+function setCur(id){const c=DB.chars.find(x=>x.id===id);if(!c)return;S=c;DB.cur=id;save();init();showSec("ficha")}
+function rChars(){
+  $("#chmsg").textContent="";
+  $("#chars").innerHTML=DB.chars.map(c=>`<div class="pc ${c.id===S.id?"cur":""}" data-id="${c.id}"><div class="pb"><button data-pe aria-label="Editar nome" title="Editar nome">✎</button><button data-pd aria-label="Duplicar" title="Duplicar">⧉</button><button data-px aria-label="Excluir" title="Excluir">✕</button></div>${c.portrait?`<img src="${c.portrait}" alt="">`:`<div class="noimg">${die(20,52)}</div>`}<div class="pi"><b>${esc(c.name||"Sem nome")}</b><small>${c.nex?"NEX "+esc(c.nex):"&nbsp;"}</small></div></div>`).join("")+(DB.chars.length<MAX?`<button class="pc new" data-new>+ Novo personagem</button>`:"");
+}
+$("#chars").addEventListener("click",e=>{
+  const card=e.target.closest(".pc"),b=e.target.closest("button");
+  if(!card)return;
+  if(b&&b.hasAttribute("data-new")){const n=Object.assign(def(),{id:uid()});DB.chars.push(n);setCur(n.id);return}
+  const c=DB.chars.find(x=>x.id===card.dataset.id);
+  if(!c||e.target.closest(".rn"))return;
+  if(!b){setCur(c.id)}
+  else if(b.hasAttribute("data-pe")){
+    const nb=card.querySelector(".pi b"),inp=document.createElement("input");
+    inp.className="rn";inp.maxLength=60;inp.value=c.name;inp.setAttribute("aria-label","Nome do personagem");
+    nb.replaceWith(inp);inp.focus();inp.select();
+    let done=false;
+    const fin=()=>{if(done)return;done=true;c.name=inp.value.trim();if(c===S)$('[data-b="name"]').value=c.name;save();rChars()};
+    inp.addEventListener("blur",fin);
+    inp.addEventListener("keydown",k=>{if(k.key==="Enter")inp.blur();else if(k.key==="Escape"){inp.value=c.name;inp.blur()}});
+  }else if(b.hasAttribute("data-pd")){
+    if(DB.chars.length>=MAX){$("#chmsg").textContent="Limite de "+MAX+" personagens atingido.";return}
+    const cp=JSON.parse(JSON.stringify(c));cp.id=uid();cp.name=(c.name||"Sem nome")+" (cópia)";
+    DB.chars.splice(DB.chars.indexOf(c)+1,0,cp);save();rChars();
+  }else if(b.hasAttribute("data-px")){
+    if(!card.querySelector(".cfm"))card.insertAdjacentHTML("beforeend",`<div class="cfm"><span>Excluir este personagem?</span><button data-cyes>Excluir</button><button data-cno>Cancelar</button></div>`);
+  }else if(b.hasAttribute("data-cno")){
+    card.querySelector(".cfm").remove();
+  }else if(b.hasAttribute("data-cyes")){
+    DB.chars=DB.chars.filter(x=>x!==c);
+    if(!DB.chars.length)DB.chars.push(Object.assign(def(),{id:uid()}));
+    if(c===S){S=DB.chars[0];DB.cur=S.id;init()}
+    save();rChars();
+  }
+});
+const dr=$("#dr"),closeM=()=>{dr.hidden=true;$("#mbtn").focus()};
+$("#mbtn").addEventListener("click",()=>{dr.hidden=false;dr.querySelector(".mi").focus()});
+dr.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.hasAttribute("data-close"))closeM();else if(b.dataset.go){dr.hidden=true;showSec(b.dataset.go)}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!dr.hidden)closeM()});
+init();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
+</body>
+</html>
