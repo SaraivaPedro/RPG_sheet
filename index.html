@@ -110,7 +110,7 @@ details button{margin:8px 6px 0 0;padding:8px 12px;border-radius:8px;border:1px 
   <div class="g3">
     <label class="f">Idade<input data-b="idade" inputmode="numeric"></label>
     <label class="f">Perfil<select data-b="perfil"><option value="">Escolher</option><option>Analista</option><option>Executor</option><option>Vigilante</option></select></label>
-    <label class="f">NEX<input data-b="nex" placeholder="0%"></label>
+    <label class="f">NEX<select data-b="nex" id="nex"></select></label>
   </div>
   <div class="h">Status</div>
   <div id="bars"></div>
@@ -163,22 +163,22 @@ function die(n,sz){
   if(!n)return `<svg class="die" width="${sz}" height="${sz}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--line)" stroke-width="6" stroke-dasharray="10 8"/></svg>`;
   return `<svg class="die" width="${sz}" height="${sz}" viewBox="0 0 100 100"><polygon points="${SHAPE[n]}" fill="${COL[n]}33" stroke="${COL[n]}" stroke-width="6" stroke-linejoin="round"/><path d="${LINES[n]||""}" fill="none" stroke="${COL[n]}" stroke-width="3" stroke-linejoin="round" opacity=".75"/><text x="50" y="${n<5?70:n>9?66:60}" text-anchor="middle" font-size="${n>9?28:38}" font-weight="800" fill="var(--text)" stroke="var(--card)" stroke-width="4" paint-order="stroke" font-family="system-ui,sans-serif">${n}</text></svg>`;
 }
-function ex(n){
-  if(!n)return `<span class="ex">—</span>`;
-  const e=EXTRA[n],t=e<0?"2 dados, pior":e==0?"1 dado":(e==2?"2":"3")+" dados, maior";
+function exv(e){
+  const t=e<0?"2 dados, pior":e==0?"1 dado":(e==2?"2":"3")+" dados, maior";
   return `<span class="ex ${e<0?"neg":""}">${e>0?"+":""}${e}</span><small>${t}</small>`;
 }
+function ex(n){return n?exv(EXTRA[n]):`<span class="ex">—</span>`}
 const opts=(v,names)=>`<option value="">—</option>`+DICE.map(d=>`<option value="${d}" ${v==d?"selected":""}>${names?`d${d} ${NAMES[d]}`:"d"+d}</option>`).join("");
 
-function rAttrs(){
-  $("#attrs").innerHTML=AT.map(([k,n])=>`<div class="ac"><b>${n}</b>${die(S.attrs[k],54)}<select data-a="${k}" aria-label="Dado de ${n}">${opts(S.attrs[k],false)}</select>${ex(S.attrs[k])}</div>`).join("");
+function rAttrs(){lastLow=low();
+  $("#attrs").innerHTML=AT.map(([k,n])=>`<div class="ac"><b>${n}</b>${die(S.attrs[k],54)}<select data-a="${k}" aria-label="Dado de ${n}">${opts(S.attrs[k],false)}</select>${exv(bonus())}${low()?'<small style="color:#ff6b6b">Vida baixa</small>':""}</div>`).join("");
 }
 function rSkills(){
   $("#sk").innerHTML=AT.map(([k,n])=>`<div class="sg"><b>${n}</b>`+SK[k].map(s=>{
     const v=S.skills[s]===undefined?4:S.skills[s],a=S.attrs[k];
     return `<div class="sk"><span>${s}</span>
     <div class="sc"><div class="r">${die(v,26)}<select data-sk="${s}" aria-label="Treinamento em ${s}">${opts(v,true)}</select></div>${ex(v)}</div>
-    <div class="sc"><div class="r">${die(a,26)}<small>${n}</small></div>${ex(a)}</div></div>`}).join("")+`</div>`).join("");
+    <div class="sc"><div class="r">${die(a,26)}<small>${n}</small></div>${exv(bonus())}</div></div>`}).join("")+`</div>`).join("");
 }
 function rBars(){
   $("#bars").innerHTML=BARS.map(([k,n,c])=>`<div class="bar" data-k="${k}"><div class="bh"><span class="tag" style="background:${c}">${n}</span>
@@ -209,7 +209,7 @@ function init(){
 document.addEventListener("input",e=>{
   const t=e.target;
   if(t.dataset.b){S[t.dataset.b]=t.value;save()}
-  else if(t.dataset.f){const k=t.closest(".bar").dataset.k;S.bars[k][t.dataset.f]=t.value;upBar(k);save()}
+  else if(t.dataset.f){const k=t.closest(".bar").dataset.k;S.bars[k][t.dataset.f]=t.value;upBar(k);if(k==="vida")chkLow();save()}
   else if(t.id&&t.id.startsWith("f-")){rCards(t.id.slice(2))}
   else if(t.closest(".cd")){
     const kind=t.closest("[data-kind]").dataset.kind,c=S[kind].find(x=>x.id==t.closest(".cd").dataset.id);
@@ -230,7 +230,7 @@ document.addEventListener("click",e=>{
   }else if(t.dataset.d){
     const k=t.closest(".bar").dataset.k,b=S.bars[k];
     const n=Math.max(0,(Number(b.c)||0)+Number(t.dataset.d));
-    b.c=n;upBar(k,true);save();
+    b.c=n;upBar(k,true);if(k==="vida")chkLow();save();
   }else if(t.dataset.add){
     S[t.dataset.add].unshift({id:Date.now()+Math.random(),t:"",x:""});rCards(t.dataset.add);save();
   }else if(t.hasAttribute("data-del")){
@@ -266,7 +266,7 @@ $("#file").addEventListener("change",e=>{
     S.portrait=c.toDataURL("image/jpeg",.75);setPortrait();save()};im.src=r.result};r.readAsDataURL(f);
 });
 function showSec(n){
-  document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===n));
+  document.querySelectorAll("[data-tab]").forEach(b=>{b.classList.toggle("on",b.dataset.tab===n);b.hidden=n==="chars"});
   document.querySelectorAll("[data-sec]").forEach(x=>x.hidden=x.dataset.sec!==n);
   if(n==="chars")rChars();window.scrollTo(0,0);
 }
@@ -312,6 +312,12 @@ dr.addEventListener("click",e=>{
   if(b.hasAttribute("data-close"))closeM();else if(b.dataset.go){dr.hidden=true;showSec(b.dataset.go)}
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!dr.hidden)closeM()});
+// Bônus de atributo: +2 fixo. Futuramente a regra por NEX entra aqui (S.nex). Com Vida atual <= 10, o bônus é 0.
+const low=()=>{const c=S.bars.vida.c;return c!==""&&c!=null&&Number(c)<=10};
+const bonus=()=>low()?0:2;
+let lastLow=false;
+const chkLow=()=>{if(low()!==lastLow){rAttrs();rSkills()}};
+$("#nex").innerHTML='<option value="">—</option>'+Array.from({length:20},(_,i)=>`<option>${(i+1)*5}%</option>`).join("");
 init();
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
