@@ -1,5 +1,5 @@
 // Mude o número da versão abaixo toda vez que atualizar o index.html.
-const VERSAO = "ficha-rpg-v3";
+const VERSAO = "ficha-rpg-v5";
 const ARQUIVOS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {

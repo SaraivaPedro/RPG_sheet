@@ -95,10 +95,16 @@ details button{margin:8px 6px 0 0;padding:8px 12px;border-radius:8px;border:1px 
 .pc .cfm{position:absolute;inset:auto 0 0 0;margin:0;padding:8px;background:var(--card);flex-wrap:wrap}
 .cfm [data-cyes]{background:#e5484d;border-color:#e5484d;color:#fff}
 #warn{margin:8px 0;padding:10px;border-radius:10px;background:#e5484d;color:#fff;font-size:13px}
+.it{width:100%;border-collapse:collapse;margin:8px 0;text-align:center;font-size:14px}
+.it th,.it td{border:1px solid var(--line);padding:6px}
+.it td:first-child{text-align:left;color:var(--mut);font-weight:700}
+.bd{color:#ff6b6b;font-weight:800}
+.iv{margin-top:10px}
+.cr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
 </style>
 </head>
 <body>
-<nav class="tabs"><button id="mbtn" class="mb" aria-label="Abrir menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button data-tab="ficha" class="on">Ficha</button><button data-tab="habs">Habilidades</button><button data-tab="itens">Itens</button></nav>
+<nav class="tabs"><button id="mbtn" class="mb" aria-label="Abrir menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button data-tab="ficha" class="on">Ficha</button><button data-tab="habs">Habilidades</button><button data-tab="itens">Inventário</button></nav>
 <main>
 <div id="warn" role="alert" hidden>Não foi possível salvar: o armazenamento do navegador está cheio. Faça um backup e exclua personagens ou fotos.</div>
 <section data-sec="ficha">
@@ -144,8 +150,8 @@ const LINES={10:"M50 3V54M6 42 50 54 94 42M50 54V97",12:"M50 30 72 46 63.5 73.5 
 const AT=[["fisico","Físico"],["mente","Mente"],["emocao","Emoção"]];
 const SK={fisico:["Velocidade","Força","Vigor","Luta","Reflexos"],mente:["Conhecimento","Atenção","Ocultismo","Tática","Medicina"],emocao:["Vontade","Intuição","Enganação","Diplomacia","Intimidação"]};
 const BARS=[["vida","VIDA","#e5484d"],["nocaute","NOCAUTE","#d9822b"],["pd","PD","#5b6cf0"]];
-const LISTS=[["habs","Habilidades"],["itens","Itens"]];
-const def=()=>({name:"",portrait:"",idade:"",perfil:"",nex:"",escudo:7,resist:"",attrs:{},skills:{},bars:{vida:{c:"",m:""},nocaute:{c:"",m:""},pd:{c:"",m:""}},habs:[],itens:[]});
+const LISTS=[["habs","Habilidades"],["itens","Inventário"]];
+const def=()=>({patente:"",name:"",portrait:"",idade:"",perfil:"",nex:"",escudo:7,resist:"",attrs:{},skills:{},bars:{vida:{c:"",m:""},nocaute:{c:"",m:""},pd:{c:"",m:""}},habs:[],itens:[]});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let DB=null,S;
 try{DB=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
@@ -170,15 +176,15 @@ function exv(e){
 function ex(n){return n?exv(EXTRA[n]):`<span class="ex">—</span>`}
 const opts=(v,names)=>`<option value="">—</option>`+DICE.map(d=>`<option value="${d}" ${v==d?"selected":""}>${names?`d${d} ${NAMES[d]}`:"d"+d}</option>`).join("");
 
-function rAttrs(){lastLow=low();
-  $("#attrs").innerHTML=AT.map(([k,n])=>`<div class="ac"><b>${n}</b>${die(S.attrs[k],54)}<select data-a="${k}" aria-label="Dado de ${n}">${opts(S.attrs[k],false)}</select>${exv(bonus())}${low()?'<small style="color:#ff6b6b">Vida baixa</small>':""}</div>`).join("");
+function rAttrs(){lastLow=low();lastFis=fKey();
+  $("#attrs").innerHTML=AT.map(([k,n])=>`<div class="ac"><b>${n}</b>${die(k==="fisico"?fis():S.attrs[k],54)}<select data-a="${k}" aria-label="Dado de ${n}">${opts(S.attrs[k],false)}</select>${exv(bonus())}${k==="fisico"&&S.attrs.fisico&&passos()?'<small style="color:#ff6b6b">Sobrecarga: −'+passos()+' Passo'+(passos()>1?'s':'')+'</small>':""}${low()?'<small style="color:#ff6b6b">Vida baixa</small>':""}</div>`).join("");
 }
 function rSkills(){
   $("#sk").innerHTML=AT.map(([k,n])=>`<div class="sg"><b>${n}</b>`+SK[k].map(s=>{
     const v=S.skills[s]===undefined?4:S.skills[s],a=S.attrs[k];
     return `<div class="sk"><span>${s}</span>
     <div class="sc"><div class="r">${die(v,26)}<select data-sk="${s}" aria-label="Treinamento em ${s}">${opts(v,true)}</select></div>${ex(v)}</div>
-    <div class="sc"><div class="r">${die(a,26)}<small>${n}</small></div>${exv(bonus())}</div></div>`}).join("")+`</div>`).join("");
+    <div class="sc"><div class="r">${die(k==="fisico"?fis():a,26)}<small>${n}</small></div>${exv(bonus())}</div></div>`}).join("")+`</div>`).join("");
 }
 function rBars(){
   $("#bars").innerHTML=BARS.map(([k,n,c])=>`<div class="bar" data-k="${k}"><div class="bh"><span class="tag" style="background:${c}">${n}</span>
@@ -195,10 +201,11 @@ function upBar(k,fill){
 function rCards(kind){
   const q=($("#f-"+kind).value||"").toLowerCase();
   const l=S[kind].filter(c=>(c.t+" "+c.x).toLowerCase().includes(q));
-  $("#l-"+kind).innerHTML=l.map(c=>`<div class="cd" data-id="${c.id}"><div class="cdh"><input class="ct" placeholder="Título" value="${esc(c.t)}" aria-label="Título"><button class="x" data-del aria-label="Apagar card">✕</button></div><textarea placeholder="Descrição" aria-label="Descrição">${esc(c.x)}</textarea></div>`).join("")||`<p class="empty">Nenhum card aqui. Toque em Novo card para criar.</p>`;
+  $("#l-"+kind).innerHTML=l.map(c=>`<div class="cd" data-id="${c.id}"><div class="cdh"><input class="ct" placeholder="Título" value="${esc(c.t)}" aria-label="Título"><button class="x" data-del aria-label="Apagar card">✕</button></div>${kind==="itens"?itemExt(c):""}<textarea placeholder="Descrição" aria-label="Descrição">${esc(c.x)}</textarea></div>`).join("")||`<p class="empty">Nenhum card aqui. Toque em Novo card para criar.</p>`;
 }
 function build(){
-  LISTS.forEach(([k,n])=>{$(`[data-sec="${k}"]`).innerHTML=`<div class="h">${n}</div><input id="f-${k}" placeholder="Filtrar ${n.toLowerCase()}" aria-label="Filtrar"><button class="add" data-add="${k}">Novo card</button><div id="l-${k}" data-kind="${k}"></div>`;rCards(k)});
+  LISTS.forEach(([k,n])=>{$(`[data-sec="${k}"]`).innerHTML=`<div class="h">${n}</div>${k==="itens"?invHead():""}<input id="f-${k}" placeholder="Filtrar ${n.toLowerCase()}" aria-label="Filtrar"><button class="add" data-add="${k}">Novo card</button><div id="l-${k}" data-kind="${k}"></div>`;rCards(k)});
+  const pt=$('#inv [data-b="patente"]');if(pt)pt.value=S.patente||"";rInvInfo();
 }
 function setPortrait(){const i=$("#img");i.hidden=!S.portrait;if(S.portrait)i.src=S.portrait;$("#ph").hidden=!!S.portrait}
 function init(){
@@ -213,14 +220,24 @@ document.addEventListener("input",e=>{
   else if(t.id&&t.id.startsWith("f-")){rCards(t.id.slice(2))}
   else if(t.closest(".cd")){
     const kind=t.closest("[data-kind]").dataset.kind,c=S[kind].find(x=>x.id==t.closest(".cd").dataset.id);
-    if(c){if(t.classList.contains("ct"))c.t=t.value;else c.x=t.value;save()}
+    if(c){
+      if(t.classList.contains("ct"))c.t=t.value;
+      else if(t.classList.contains("sp")){
+        let v=Math.floor(Number(t.value)||0);const mx=maxInv();
+        if(v<-10){v=-10;t.value=v;invMsg("O mínimo é -10 espaços por item.")}
+        if(mx!==null){const al=mx-(usedSp()-spOf(c));if(v>al){v=Math.max(-10,al);t.value=v;invMsg("Limite de inventário: máximo de "+mx+" espaços em uso.")}}
+        c.sp=v;chkInv();
+      }else if(t.classList.contains("ca")){c.cat=t.value;rInvInfo()}
+      else c.x=t.value;
+      save();
+    }
   }
 });
 document.addEventListener("change",e=>{
   const t=e.target;
-  if(t.dataset.a){S.attrs[t.dataset.a]=+t.value||0;rAttrs();rSkills();save()}
-  else if(t.dataset.sk){S.skills[t.dataset.sk]=+t.value||0;rSkills();save()}
-  else if(t.dataset.b){S[t.dataset.b]=t.value;save()}
+  if(t.dataset.a){S.attrs[t.dataset.a]=+t.value||0;rAttrs();rSkills();chkInv();save()}
+  else if(t.dataset.sk){S.skills[t.dataset.sk]=+t.value||0;rSkills();chkInv();save()}
+  else if(t.dataset.b){S[t.dataset.b]=t.value;if(t.dataset.b==="patente")rInvInfo();save()}
 });
 document.addEventListener("click",e=>{
   const t=e.target.closest("button");if(!t)return;
@@ -232,7 +249,9 @@ document.addEventListener("click",e=>{
     const n=Math.max(0,(Number(b.c)||0)+Number(t.dataset.d));
     b.c=n;upBar(k,true);if(k==="vida")chkLow();save();
   }else if(t.dataset.add){
-    S[t.dataset.add].unshift({id:Date.now()+Math.random(),t:"",x:""});rCards(t.dataset.add);save();
+    const k=t.dataset.add,it={id:Date.now()+Math.random(),t:"",x:""};
+    if(k==="itens"){it.sp=1;it.cat="0";const mx=maxInv();if(mx!==null){const al=mx-usedSp();if(al<0){invMsg("Limite de inventário atingido: máximo de "+mx+" espaços em uso.");return}if(al<1){it.sp=al;invMsg("Limite de inventário atingido ("+mx+"): o item entrou com 0 espaços. Itens negativos, como mochilas, liberam espaço.")}}}
+    S[k].unshift(it);rCards(k);save();if(k==="itens")chkInv();
   }else if(t.hasAttribute("data-del")){
     const cd=t.closest(".cd");
     if(!cd.querySelector(".cfm"))cd.insertAdjacentHTML("beforeend",`<div class="cfm"><span>Apagar este card?</span><button data-yes>Apagar</button><button data-no>Cancelar</button></div>`);
@@ -240,7 +259,7 @@ document.addEventListener("click",e=>{
     t.closest(".cfm").remove();
   }else if(t.hasAttribute("data-yes")){
     const kind=t.closest("[data-kind]").dataset.kind,id=t.closest(".cd").dataset.id;
-    S[kind]=S[kind].filter(x=>x.id!=id);rCards(kind);save();
+    S[kind]=S[kind].filter(x=>x.id!=id);rCards(kind);save();if(kind==="itens")chkInv();
   }else if(t.id==="bkgen"){
     const a=$("#bk");a.value=JSON.stringify(S);a.select();
     let ok=false;try{ok=document.execCommand("copy")}catch(_){}
@@ -315,7 +334,28 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!dr.hidden)closeM()
 // Bônus de atributo: +2 fixo. Futuramente a regra por NEX entra aqui (S.nex). Com Vida atual <= 10, o bônus é 0.
 const low=()=>{const c=S.bars.vida.c;return c!==""&&c!=null&&Number(c)<=10};
 const bonus=()=>low()?0:2;
-let lastLow=false;
+let lastLow=false,lastFis=null,tmMsg;
+const CATS=["0","I","II","III","IV"];
+const PAT={"Recruta":[2,0,0,0],"Operador":[3,1,0,0],"Agente Especial":[3,2,1,0],"Oficial":[3,3,2,1],"Agente de Elite":[3,3,3,2]};
+const spOf=c=>c.sp===undefined?1:Math.max(-10,Number(c.sp)||0);
+const catOf=c=>c.cat||"0";
+const usedSp=()=>S.itens.reduce((a,c)=>a+spOf(c),0);
+const limForca=()=>Math.min(10,S.skills["Força"]===undefined?4:S.skills["Força"]);
+const maxInv=()=>limForca()>0?limForca()*2:null;
+const passos=()=>{const e=usedSp()-limForca();return e>0?1+Math.floor(e/3):0};
+const passo=(n,k)=>n?DICE[Math.max(0,DICE.indexOf(n)-k)]:0;
+const fis=()=>S.attrs.fisico?passo(S.attrs.fisico,passos()):0;
+const fKey=()=>fis()+"|"+passos();
+const chkInv=()=>{rInvInfo();if(fKey()!==lastFis){rAttrs();rSkills()}};
+const invMsg=t=>{const e=$("#invmsg");if(!e)return;e.textContent=t;clearTimeout(tmMsg);tmMsg=setTimeout(()=>{e.textContent=""},5000)};
+const invHead=()=>`<div id="inv"><label class="f">Patente<select data-b="patente"><option value="">—</option>${Object.keys(PAT).map(p=>`<option>${p}</option>`).join("")}</select></label><div id="invt"></div><small id="invmsg" class="bd" role="alert"></small></div>`;
+const itemExt=c=>`<div class="cr"><label class="f">Espaços<input class="sp" type="number" min="-10" value="${spOf(c)}"></label><label class="f">Categoria<select class="ca">${CATS.map(v=>`<option ${catOf(c)===v?"selected":""}>${v}</option>`).join("")}</select></label></div>`;
+function rInvInfo(){
+  const el=$("#invt");if(!el)return;
+  const u=usedSp(),lim=limForca(),mx=maxInv(),L=PAT[S.patente]||[0,0,0,0],cnt=[0,0,0,0];
+  S.itens.forEach(c=>{const i=CATS.indexOf(catOf(c));if(i>0)cnt[i-1]++});
+  el.innerHTML=`<div class="iv"><b class="${u>lim?"bd":""}">Espaços: ${u} / ${lim}</b>${mx!==null?` <small style="display:inline">(máximo ${mx})</small>`:""}${u>lim?`<small class="bd">Sobrecarga: −${passos()} Passo${passos()>1?"s":""} no Físico</small>`:""}</div><table class="it"><tr><th></th><th>I</th><th>II</th><th>III</th><th>IV</th></tr><tr><td>Limite</td>${L.map(v=>`<td>${v||"—"}</td>`).join("")}</tr><tr><td>Inventário</td>${cnt.map((v,i)=>`<td class="${S.patente&&v>L[i]?"bd":""}">${v}</td>`).join("")}</tr></table>`;
+}
 const chkLow=()=>{if(low()!==lastLow){rAttrs();rSkills()}};
 $("#nex").innerHTML='<option value="">—</option>'+Array.from({length:20},(_,i)=>`<option>${(i+1)*5}%</option>`).join("");
 init();
