@@ -101,6 +101,31 @@ details button{margin:8px 6px 0 0;padding:8px 12px;border-radius:8px;border:1px 
 .bd{color:#ff6b6b;font-weight:800}
 .iv{margin-top:10px}
 .cr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.bs{width:auto;max-width:100%;padding:4px 6px;font-size:12px;color:var(--mut)}
+.rb{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;cursor:pointer;line-height:0}
+.rb:active{background:var(--acc)}
+#rl{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.sheet{position:relative;width:100%;max-width:640px;max-height:92vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px));animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(100%)}}
+.rt{font-weight:900;font-size:19px}
+.rt small{display:inline;margin-left:6px;font-weight:700}
+.rg{margin:12px 0}
+.rg>b{display:block;font-size:12px;color:var(--mut);margin-bottom:6px}
+.dd{display:flex;flex-wrap:wrap;gap:8px}
+.dv{line-height:0;border-radius:12px;padding:2px;animation:tb .45s ease-out}
+.dv.no{opacity:.35}
+.dv.ok{outline:2px solid var(--acc)}
+.dv.cr{box-shadow:0 0 0 3px #f5b942}
+@keyframes tb{from{transform:rotate(-200deg) scale(.4);opacity:0}}
+@media(prefers-reduced-motion:reduce){.dv,.sheet{animation:none}}
+.rs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.rs>div{background:var(--bg);border:1px solid var(--line);border-radius:12px;text-align:center;padding:8px 4px}
+.rs b{display:block;font-size:28px}
+.rs small{color:var(--mut);font-weight:700}
+.bn{margin:8px 0;padding:10px;border-radius:10px;font-weight:800;text-align:center}
+.bn small{font-weight:500;color:var(--text)}
+.bn.c{background:#f5b94226;border:1px solid #f5b942}
+.bn.f{background:#e5484d26;border:1px solid #e5484d;color:#ff6b6b}
 </style>
 </head>
 <body>
@@ -140,10 +165,11 @@ details button{margin:8px 6px 0 0;padding:8px 12px;border-radius:8px;border:1px 
 <section data-sec="itens" hidden></section>
 </main>
 <aside id="dr" hidden><button class="scrim" data-close aria-label="Fechar menu"></button><div class="panel"><b>Menu</b><button class="mi" data-go="chars">Personagens</button></div></aside>
+<aside id="rl" hidden role="dialog" aria-modal="true" aria-label="Rolagem de dados"><button class="scrim" data-rclose aria-label="Fechar"></button><div class="sheet" id="rs"></div></aside>
 <script>
 const KEY="ficha-rpg-v2",OLD="ficha-rpg-v1",MAX=30,DICE=[2,4,6,8,10,12,20],$=s=>document.querySelector(s);
 const NAMES={2:"Debilitado",4:"Destreinado",6:"Treinado",8:"Mestre",10:"Grande Mestre",12:"Sobre-Humano",20:"Transcendente"};
-const EXTRA={2:-2,4:0,6:0,8:2,10:2,12:3,20:3};
+const EXTRA={2:-2,4:1,6:1,8:2,10:2,12:3,20:3};
 const COL={2:"#e5484d",4:"#8b8fa3",6:"#46c46a",8:"#a78bfa",10:"#f5b942",12:"#ff8a3d",20:"#f472b6"};
 const SHAPE={2:"50,8 92,86 8,86",4:"50,8 92,86 8,86",6:"50,5 90,28 90,72 50,95 10,72 10,28",8:"50,3 95,50 50,97 5,50",10:"50,3 94,42 50,97 6,42",12:"50,3 94,35 77,90 23,90 6,35",20:"50,3 92,27 92,73 50,97 8,73 8,27"};
 const LINES={10:"M50 3V54M6 42 50 54 94 42M50 54V97",12:"M50 30 72 46 63.5 73.5 36.5 73.5 28 46ZM50 3V30M94 35 72 46M77 90 63.5 73.5M23 90 36.5 73.5M6 35 28 46"};
@@ -151,7 +177,7 @@ const AT=[["fisico","Físico"],["mente","Mente"],["emocao","Emoção"]];
 const SK={fisico:["Velocidade","Força","Vigor","Luta","Reflexos"],mente:["Conhecimento","Atenção","Ocultismo","Tática","Medicina"],emocao:["Vontade","Intuição","Enganação","Diplomacia","Intimidação"]};
 const BARS=[["vida","VIDA","#e5484d"],["nocaute","NOCAUTE","#d9822b"],["pd","PD","#5b6cf0"]];
 const LISTS=[["habs","Habilidades"],["itens","Inventário"]];
-const def=()=>({patente:"",name:"",portrait:"",idade:"",perfil:"",nex:"",escudo:7,resist:"",attrs:{},skills:{},bars:{vida:{c:"",m:""},nocaute:{c:"",m:""},pd:{c:"",m:""}},habs:[],itens:[]});
+const def=()=>({bon:{},patente:"",name:"",portrait:"",idade:"",perfil:"",nex:"",escudo:7,resist:"",attrs:{},skills:{},bars:{vida:{c:"",m:""},nocaute:{c:"",m:""},pd:{c:"",m:""}},habs:[],itens:[]});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let DB=null,S;
 try{DB=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
@@ -165,26 +191,26 @@ S=DB.chars.find(c=>c.id===DB.cur)||DB.chars[0];DB.cur=S.id;
 let tm;const save=()=>{clearTimeout(tm);tm=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(DB));$("#warn").hidden=true}catch(e){$("#warn").hidden=false}},250)};
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
 
-function die(n,sz){
+function die(n,sz,val){
   if(!n)return `<svg class="die" width="${sz}" height="${sz}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--line)" stroke-width="6" stroke-dasharray="10 8"/></svg>`;
-  return `<svg class="die" width="${sz}" height="${sz}" viewBox="0 0 100 100"><polygon points="${SHAPE[n]}" fill="${COL[n]}33" stroke="${COL[n]}" stroke-width="6" stroke-linejoin="round"/><path d="${LINES[n]||""}" fill="none" stroke="${COL[n]}" stroke-width="3" stroke-linejoin="round" opacity=".75"/><text x="50" y="${n<5?70:n>9?66:60}" text-anchor="middle" font-size="${n>9?28:38}" font-weight="800" fill="var(--text)" stroke="var(--card)" stroke-width="4" paint-order="stroke" font-family="system-ui,sans-serif">${n}</text></svg>`;
+  return `<svg class="die" width="${sz}" height="${sz}" viewBox="0 0 100 100"><polygon points="${SHAPE[n]}" fill="${COL[n]}33" stroke="${COL[n]}" stroke-width="6" stroke-linejoin="round"/><path d="${LINES[n]||""}" fill="none" stroke="${COL[n]}" stroke-width="3" stroke-linejoin="round" opacity=".75"/><text x="50" y="${n<5?70:n>9?66:60}" text-anchor="middle" font-size="${n>9?28:38}" font-weight="800" fill="var(--text)" stroke="var(--card)" stroke-width="4" paint-order="stroke" font-family="system-ui,sans-serif">${val===undefined?n:val}</text></svg>`;
 }
 function exv(e){
-  const t=e<0?"2 dados, pior":e==0?"1 dado":(e==2?"2":"3")+" dados, maior";
+  const t=exT(e);
   return `<span class="ex ${e<0?"neg":""}">${e>0?"+":""}${e}</span><small>${t}</small>`;
 }
 function ex(n){return n?exv(EXTRA[n]):`<span class="ex">—</span>`}
 const opts=(v,names)=>`<option value="">—</option>`+DICE.map(d=>`<option value="${d}" ${v==d?"selected":""}>${names?`d${d} ${NAMES[d]}`:"d"+d}</option>`).join("");
 
 function rAttrs(){lastLow=low();lastFis=fKey();
-  $("#attrs").innerHTML=AT.map(([k,n])=>`<div class="ac"><b>${n}</b>${die(k==="fisico"?fis():S.attrs[k],54)}<select data-a="${k}" aria-label="Dado de ${n}">${opts(S.attrs[k],false)}</select>${exv(bonus())}${k==="fisico"&&S.attrs.fisico&&passos()?'<small style="color:#ff6b6b">Sobrecarga: −'+passos()+' Passo'+(passos()>1?'s':'')+'</small>':""}${low()?'<small style="color:#ff6b6b">Vida baixa</small>':""}</div>`).join("");
+  $("#attrs").innerHTML=AT.map(([k,n])=>`<div class="ac"><b>${n}</b>${die(k==="fisico"?fis():S.attrs[k],54)}<select data-a="${k}" aria-label="Dado de ${n}">${opts(S.attrs[k],false)}</select>${exv(bonusOf(k))}${k==="fisico"&&S.attrs.fisico&&passos()?'<small style="color:#ff6b6b">Sobrecarga: −'+passos()+' Passo'+(passos()>1?'s':'')+'</small>':""}${low()?'<small style="color:#ff6b6b">Debilitado: −1 no bônus</small>':""}<select class="bs" data-bon="${k}" aria-label="Bônus de ${n}">${bOpts(k)}</select></div>`).join("");
 }
 function rSkills(){
   $("#sk").innerHTML=AT.map(([k,n])=>`<div class="sg"><b>${n}</b>`+SK[k].map(s=>{
     const v=S.skills[s]===undefined?4:S.skills[s],a=S.attrs[k];
     return `<div class="sk"><span>${s}</span>
-    <div class="sc"><div class="r">${die(v,26)}<select data-sk="${s}" aria-label="Treinamento em ${s}">${opts(v,true)}</select></div>${ex(v)}</div>
-    <div class="sc"><div class="r">${die(k==="fisico"?fis():a,26)}<small>${n}</small></div>${exv(bonus())}</div></div>`}).join("")+`</div>`).join("");
+    <div class="sc"><div class="r"><button class="rb" data-roll="${s}" data-rk="${k}" aria-label="Rolar ${s}" title="Rolar ${s}">${die(v,26)}</button><select data-sk="${s}" aria-label="Treinamento em ${s}">${opts(v,true)}</select></div>${ex(v)}</div>
+    <div class="sc"><div class="r">${die(k==="fisico"?fis():a,26)}<small>${n}</small></div>${exv(bonusOf(k))}</div></div>`}).join("")+`</div>`).join("");
 }
 function rBars(){
   $("#bars").innerHTML=BARS.map(([k,n,c])=>`<div class="bar" data-k="${k}"><div class="bh"><span class="tag" style="background:${c}">${n}</span>
@@ -237,7 +263,8 @@ document.addEventListener("change",e=>{
   const t=e.target;
   if(t.dataset.a){S.attrs[t.dataset.a]=+t.value||0;rAttrs();rSkills();chkInv();save()}
   else if(t.dataset.sk){S.skills[t.dataset.sk]=+t.value||0;rSkills();chkInv();save()}
-  else if(t.dataset.b){S[t.dataset.b]=t.value;if(t.dataset.b==="patente")rInvInfo();save()}
+  else if(t.dataset.bon){S.bon=S.bon||{};S.bon[t.dataset.bon]=t.value;rAttrs();rSkills();save()}
+  else if(t.dataset.b){S[t.dataset.b]=t.value;if(t.dataset.b==="patente")rInvInfo();if(t.dataset.b==="nex"){rAttrs();rSkills()}save()}
 });
 document.addEventListener("click",e=>{
   const t=e.target.closest("button");if(!t)return;
@@ -333,7 +360,11 @@ dr.addEventListener("click",e=>{
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!dr.hidden)closeM()});
 // Bônus de atributo: +2 fixo. Futuramente a regra por NEX entra aqui (S.nex). Com Vida atual <= 10, o bônus é 0.
 const low=()=>{const c=S.bars.vida.c;return c!==""&&c!=null&&Number(c)<=10};
-const bonus=()=>low()?0:2;
+const LAD=[-2,1,2,3];
+const autoB=()=>{const n=parseInt(S.nex)||0;return n>=70?3:n>=30?2:1};
+const bonusOf=k=>{const m=S.bon&&S.bon[k];let b=m!==undefined&&m!==""?Number(m):autoB();if(low())b=LAD[Math.max(0,LAD.indexOf(b)-1)];return b};
+const exT=e=>e<0?"2 dados, pior":e==1?"1 dado":e+" dados, maior";
+const bOpts=k=>{const v=(S.bon&&S.bon[k])||"";return [["","Bônus auto"],["-2","Bônus −2"],["1","Bônus +1"],["2","Bônus +2"],["3","Bônus +3"]].map(([a,b])=>`<option value="${a}" ${v===a?"selected":""}>${b}</option>`).join("")};
 let lastLow=false,lastFis=null,tmMsg;
 const CATS=["0","I","II","III","IV"];
 const PAT={"Recruta":[2,0,0,0],"Operador":[3,1,0,0],"Agente Especial":[3,2,1,0],"Oficial":[3,3,2,1],"Agente de Elite":[3,3,3,2]};
@@ -358,6 +389,32 @@ function rInvInfo(){
 }
 const chkLow=()=>{if(low()!==lastLow){rAttrs();rSkills()}};
 $("#nex").innerHTML='<option value="">—</option>'+Array.from({length:20},(_,i)=>`<option>${(i+1)*5}%</option>`).join("");
+function rd(n){try{const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;let x;do{crypto.getRandomValues(a);x=a[0]}while(x>=lim);return x%n+1}catch(e){return Math.floor(Math.random()*n)+1}}
+let LR=null;
+function rollSkill(sk,k){
+  LR={s:sk,k:k};
+  const sv=S.skills[sk]===undefined?4:S.skills[sk],av=k==="fisico"?fis():S.attrs[k],an=AT.find(x=>x[0]===k)[1],box=$("#rs");
+  const open=()=>{$("#rl").hidden=false;const f=box.querySelector("[data-again],[data-rclose]");if(f)f.focus()};
+  const miss=[];if(!av)miss.push("o dado de "+an);if(!sv)miss.push("o treinamento em "+sk);
+  if(miss.length){box.innerHTML=`<div class="rt">${sk}<small>${an}</small></div><div class="bn f">Escolha ${miss.join(" e ")} antes de rolar.</div><button class="add" data-rclose>Fechar</button>`;open();return}
+  const g=(d,e)=>{const n=e<0?2:e,v=Array.from({length:n},()=>rd(d)),p=e<0?Math.min(...v):Math.max(...v);return{d:d,e:e,v:v,p:p,i:v.indexOf(p)}};
+  const A=g(av,bonusOf(k)),P=g(sv,EXTRA[sv]),all=A.v.concat(P.v);
+  const tot=A.p+P.p,ra=Math.max(...all),rb=Math.min(...all);
+  const pairs=[...new Set(A.v.filter(x=>x>=6&&P.v.includes(x)))].sort((a,b)=>b-a);
+  const row=(G,lb)=>`<div class="rg"><b>${lb} · d${G.d} · ${exT(G.e)}</b><div class="dd">${G.v.map((x,j)=>`<span class="dv ${j===G.i?"ok":"no"} ${pairs.includes(x)?"cr":""}">${die(G.d,52,x)}</span>`).join("")}</div></div>`;
+  let ban="";
+  if(all.every(x=>x===1))ban=`<div class="bn f">FALHA CRÍTICA</div>`;
+  if(pairs.length)ban+=`<div class="bn c">ACERTO CRÍTICO: ${pairs.map(x=>x+" + "+x+" = "+2*x).join(" · ")}<br><small>Escolha entre o Total (${tot}) e o Crítico.</small></div>`;
+  box.innerHTML=`<div class="rt">${sk}<small>${an} · ${NAMES[sv]}</small></div>${row(A,"Atributo")}${row(P,"Perícia")}<div class="rs"><div><small>Total</small><b>${tot}</b></div><div><small>RA</small><b>${ra}</b></div><div><small>RB</small><b>${rb}</b></div></div>${ban}<button class="add" data-again>Rolar de novo</button><button class="add" style="background:var(--bg);color:var(--text);border:1px solid var(--line)" data-rclose>Fechar</button>`;
+  open();
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-roll],[data-again],[data-rclose]");if(!b)return;
+  if(b.hasAttribute("data-roll"))rollSkill(b.dataset.roll,b.dataset.rk);
+  else if(b.hasAttribute("data-again")){if(LR)rollSkill(LR.s,LR.k)}
+  else $("#rl").hidden=true;
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#rl").hidden)$("#rl").hidden=true});
 init();
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
