@@ -126,6 +126,11 @@ details button{margin:8px 6px 0 0;padding:8px 12px;border-radius:8px;border:1px 
 .bn small{font-weight:500;color:var(--text)}
 .bn.c{background:#f5b94226;border:1px solid #f5b942}
 .bn.f{background:#e5484d26;border:1px solid #e5484d;color:#ff6b6b}
+.tag{flex:none;white-space:nowrap}
+.au{border-left:4px solid var(--acc)}
+.at{flex:1;font-weight:800}
+.bg{color:var(--mut);font-size:11px;border:1px solid var(--line);border-radius:99px;padding:2px 8px;align-self:center}
+.ax{margin:6px 0 0;font-size:14px}
 </style>
 </head>
 <body>
@@ -175,7 +180,7 @@ const SHAPE={2:"50,8 92,86 8,86",4:"50,8 92,86 8,86",6:"50,5 90,28 90,72 50,95 1
 const LINES={10:"M50 3V54M6 42 50 54 94 42M50 54V97",12:"M50 30 72 46 63.5 73.5 36.5 73.5 28 46ZM50 3V30M94 35 72 46M77 90 63.5 73.5M23 90 36.5 73.5M6 35 28 46"};
 const AT=[["fisico","Físico"],["mente","Mente"],["emocao","Emoção"]];
 const SK={fisico:["Velocidade","Força","Vigor","Luta","Reflexos"],mente:["Conhecimento","Atenção","Ocultismo","Tática","Medicina"],emocao:["Vontade","Intuição","Enganação","Diplomacia","Intimidação"]};
-const BARS=[["vida","VIDA","#e5484d"],["nocaute","NOCAUTE","#d9822b"],["pd","PD","#5b6cf0"]];
+const BARS=[["vida","VIDA","#e5484d"],["nocaute","NOCAUTE","#d9822b"],["pd","DETERMINAÇÃO","#5b6cf0"]];
 const LISTS=[["habs","Habilidades"],["itens","Inventário"]];
 const def=()=>({bon:{},patente:"",name:"",portrait:"",idade:"",perfil:"",nex:"",escudo:7,resist:"",attrs:{},skills:{},bars:{vida:{c:"",m:""},nocaute:{c:"",m:""},pd:{c:"",m:""}},habs:[],itens:[]});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -227,7 +232,7 @@ function upBar(k,fill){
 function rCards(kind){
   const q=($("#f-"+kind).value||"").toLowerCase();
   const l=S[kind].filter(c=>(c.t+" "+c.x).toLowerCase().includes(q));
-  $("#l-"+kind).innerHTML=l.map(c=>`<div class="cd" data-id="${c.id}"><div class="cdh"><input class="ct" placeholder="Título" value="${esc(c.t)}" aria-label="Título"><button class="x" data-del aria-label="Apagar card">✕</button></div>${kind==="itens"?itemExt(c):""}<textarea placeholder="Descrição" aria-label="Descrição">${esc(c.x)}</textarea></div>`).join("")||`<p class="empty">Nenhum card aqui. Toque em Novo card para criar.</p>`;
+  $("#l-"+kind).innerHTML=autoCards(kind,q)+l.map(c=>`<div class="cd" data-id="${c.id}"><div class="cdh"><input class="ct" placeholder="Título" value="${esc(c.t)}" aria-label="Título"><button class="x" data-del aria-label="Apagar card">✕</button></div>${kind==="itens"?itemExt(c):""}<textarea placeholder="Descrição" aria-label="Descrição">${esc(c.x)}</textarea></div>`).join("")||`<p class="empty">Nenhum card aqui. Toque em Novo card para criar.</p>`;
 }
 function build(){
   LISTS.forEach(([k,n])=>{$(`[data-sec="${k}"]`).innerHTML=`<div class="h">${n}</div>${k==="itens"?invHead():""}<input id="f-${k}" placeholder="Filtrar ${n.toLowerCase()}" aria-label="Filtrar"><button class="add" data-add="${k}">Novo card</button><div id="l-${k}" data-kind="${k}"></div>`;rCards(k)});
@@ -235,6 +240,7 @@ function build(){
 }
 function setPortrait(){const i=$("#img");i.hidden=!S.portrait;if(S.portrait)i.src=S.portrait;$("#ph").hidden=!!S.portrait}
 function init(){
+  syncBars();
   document.querySelectorAll("[data-b]").forEach(e=>e.value=S[e.dataset.b]??"");
   rAttrs();rSkills();rBars();build();setPortrait();
 }
@@ -261,10 +267,10 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",e=>{
   const t=e.target;
-  if(t.dataset.a){S.attrs[t.dataset.a]=+t.value||0;rAttrs();rSkills();chkInv();save()}
+  if(t.dataset.a){S.attrs[t.dataset.a]=+t.value||0;syncBars();rBars();rAttrs();rSkills();chkInv();save()}
   else if(t.dataset.sk){S.skills[t.dataset.sk]=+t.value||0;rSkills();chkInv();save()}
   else if(t.dataset.bon){S.bon=S.bon||{};S.bon[t.dataset.bon]=t.value;rAttrs();rSkills();save()}
-  else if(t.dataset.b){S[t.dataset.b]=t.value;if(t.dataset.b==="patente")rInvInfo();if(t.dataset.b==="nex"){rAttrs();rSkills()}save()}
+  else if(t.dataset.b){S[t.dataset.b]=t.value;if(t.dataset.b==="patente")rInvInfo();if(t.dataset.b==="nex"){syncBars();rBars();rAttrs();rSkills()}if(t.dataset.b==="perfil")rCards("habs");save()}
 });
 document.addEventListener("click",e=>{
   const t=e.target.closest("button");if(!t)return;
@@ -389,6 +395,38 @@ function rInvInfo(){
 }
 const chkLow=()=>{if(low()!==lastLow){rAttrs();rSkills()}};
 $("#nex").innerHTML='<option value="">—</option>'+Array.from({length:20},(_,i)=>`<option>${(i+1)*5}%</option>`).join("");
+const PERF={
+Analista:[
+{t:"Avaliação do Analista",x:"Uma vez por rodada, você pode gastar um turno para realizar uma avaliação do alvo ou do ambiente. Ao fazê-la, você ganha 2 marcadores de análise, que podem ser gastos para alterar os valores dos dados de uma rolagem. No NEX 30, os marcadores de análise em uma rodada de avaliação sobem para 3."},
+{t:"Análise Aplicada",x:"Uma vez por rodada, você pode gastar 4 PD para ganhar um bônus de +2d4 em quaisquer testes que não sejam de combate (ataques ou reações. Testes de lesão ou trauma são aplicáveis)."}],
+Vigilante:[
+{t:"Suporte do Vigilante",x:"Uma vez por rodada, você pode gastar 2 PD para re-rolar um dado seu ou de um aliado, exceto dados com resultado 1."},
+{t:"Reação em Vigilância",x:"Uma vez por rodada, você pode gastar 3 PD para tomar a frente de um aliado, seja agindo na sua frente, como se pulasse na iniciativa, ou apenas na reação na sua frente (tomar o ataque em seu lugar)."}],
+Executor:[
+{t:"Ímpeto de Executor",x:"A cada teste com resultado falho, ou seja, que você falhou, você ganha um Ímpeto. Um Ímpeto fornece um bônus de 1d4 em quaisquer testes até o fim da cena. Com 3 Ímpetos, você ganha uma ação extra na rodada ou um aumento de Passo em uma perícia à sua escolha até o fim da cena."},
+{t:"Determinado para Executar",x:"Ao tirar um sucesso crítico, você ganha 1d4 PD."}]};
+function autoCards(kind,q){
+  if(kind!=="habs")return "";
+  if(!S.perfil)return `<p class="empty" style="margin:8px 0">Escolha um Perfil na ficha para ver as habilidades dele aqui.</p>`;
+  return (PERF[S.perfil]||[]).filter(a=>(a.t+" "+a.x).toLowerCase().includes(q)).map(a=>`<div class="cd au"><div class="cdh"><b class="at">${esc(a.t)}</b><small class="bg">${esc(S.perfil)}</small></div><p class="ax">${esc(a.x)}</p></div>`).join("");
+}
+// Máximos: base + atributo, +ganho por NEX (de 5 em 5%). O valor muda por diferença, então ajustes manuais são preservados.
+function calcMax(k){
+  const n=parseInt(S.nex)||0,d=S.attrs[k==="vida"?"fisico":k==="nocaute"?"mente":"emocao"];
+  if(n<5||!d)return null;
+  const inc=k==="pd"?2:d>=6?3:d===4?2:1;
+  return (k==="pd"?6:12)+d+(n/5-1)*inc;
+}
+function syncBars(){
+  BARS.forEach(([k])=>{
+    const b=S.bars[k],nv=calcMax(k);if(nv===null)return;
+    const has=v=>v!==""&&v!=null;
+    if(b.calc==null){if(!has(b.m)){b.m=nv;if(!has(b.c))b.c=nv}}
+    else if(nv!==b.calc){const dl=nv-b.calc;if(has(b.m))b.m=Math.max(0,Number(b.m)+dl);if(has(b.c))b.c=Math.max(0,Number(b.c)+dl)}
+    b.calc=nv;
+  });
+  save();
+}
 function rd(n){try{const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;let x;do{crypto.getRandomValues(a);x=a[0]}while(x>=lim);return x%n+1}catch(e){return Math.floor(Math.random()*n)+1}}
 let LR=null;
 function rollSkill(sk,k){
