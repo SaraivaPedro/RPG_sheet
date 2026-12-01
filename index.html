@@ -148,8 +148,8 @@ details button{margin:8px 6px 0 0;padding:8px 12px;border-radius:8px;border:1px 
   <div class="h">Informações do personagem</div>
   <div class="g2">
     <label class="f">Idade<input data-b="idade" inputmode="numeric"></label>
-    <label class="f">Perfil<select data-b="perfil"><option value="">Escolher</option><option>Analista</option><option>Executor</option><option>Vigilante</option></select></label>
-    <label class="f">Estilo de Combate<select data-b="estilo"><option value="">—</option><option>Duelista</option><option>Guardião</option><option>Atirador</option><option>Assassino</option><option>Ocultista</option><option>Socorrista</option></select></label>
+    <label class="f">Perfil<select data-b="perfil" id="perfil"></select></label>
+    <label class="f">Estilo de Combate<select data-b="estilo" id="estilo"></select></label>
     <label class="f">NEX<select data-b="nex" id="nex"></select></label>
   </div>
   <div class="h">Status</div>
@@ -245,6 +245,7 @@ function build(){
 function setPortrait(){const i=$("#img");i.hidden=!S.portrait;if(S.portrait)i.src=S.portrait;$("#ph").hidden=!!S.portrait}
 function init(){
   syncBars();
+  rCatalogos();
   document.querySelectorAll("[data-b]").forEach(e=>e.value=S[e.dataset.b]??"");
   rAttrs();rSkills();rBars();build();setPortrait();
 }
@@ -399,6 +400,7 @@ function rInvInfo(){
 }
 const chkLow=()=>{if(low()!==lastLow){rAttrs();rSkills()}};
 $("#nex").innerHTML='<option value="">—</option>'+Array.from({length:20},(_,i)=>`<option>${(i+1)*5}%</option>`).join("");
+let PERFIS=["Analista","Executor","Vigilante"],ESTILOS=["Duelista","Guardião","Atirador","Assassino","Ocultista","Socorrista"];
 let PERF={
 Analista:[
 {t:"Avaliação do Analista",x:"Uma vez por rodada, você pode gastar um turno para realizar uma avaliação do alvo ou do ambiente. Ao fazê-la, você ganha 2 marcadores de análise, que podem ser gastos para alterar os valores dos dados de uma rolagem. No NEX 30, os marcadores de análise em uma rodada de avaliação sobem para 3."},
@@ -415,7 +417,20 @@ let ESTILO={
 "Atirador":{t:"Disparar para Matar",x:"Seus acertos críticos de disparo causam dano máximo (equivalente à maior paridade crítica possível dos dados)."},
 "Assassino":{t:"Ataque Furtivo",x:"Você ganha um aumento de Passo em Velocidade. Além disso, seus acertos em ataques furtivos causam +2 de dano e deixam o alvo sangrando (-1d6 PV por rodada. Teste de Vigor DT Velocidade anula o efeito, até 3 sangramentos cumulativos)."},
 "Ocultista":{t:"Especialista do Oculto",x:"Você ganha um aumento de Passo em Ocultismo e Vontade. Além disso, a cada 10% de NEX, ganha +2 PD atuais e máximos."},
-"Socorrista":{t:"Médico de Campo",x:"Você ganha +1 de bônus em rolagens de Medicina. Além disso, soma sua Mente na cura de itens ou rituais."}};
+"Socorrista":{t:"Médico de Campo",x:"Você ganha +1 de bônus em rolagens de Medicina. Além disso, soma sua Mente na cura de itens ou rituais.",efeitos:[{tipo:"bonus_pericia",alvo:"Medicina",valor:1}]}};
+PERFIS.forEach(n=>{PERF[n].forEach(a=>a.efeitos=a.efeitos||[])});
+Object.assign(ESTILO.Duelista,{efeitos:[{tipo:"passo_pericia",alvo:"Luta",valor:1},{tipo:"passo_pericia",alvo:"Reflexos",valor:1}]});
+Object.assign(ESTILO.Guardião,{efeitos:[{tipo:"maximo_por_nex",alvo:"vida",valor:2,cada:10}]});
+Object.assign(ESTILO.Assassino,{efeitos:[{tipo:"passo_pericia",alvo:"Velocidade",valor:1}]});
+Object.assign(ESTILO.Ocultista,{efeitos:[{tipo:"passo_pericia",alvo:"Ocultismo",valor:1},{tipo:"passo_pericia",alvo:"Vontade",valor:1},{tipo:"maximo_por_nex",alvo:"pd",valor:2,cada:10}]});
+function rCatalogos(){
+  const op=(lista,v,primeiro)=>`<option value="">${primeiro}</option>`+lista.concat(v&&!lista.includes(v)?[v]:[]).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  $("#perfil").innerHTML=op(PERFIS,S.perfil,"Escolher");
+  $("#estilo").innerHTML=op(ESTILOS,S.estilo,"—");
+}
+function efeitosAtivos(){
+  return (PERF[S.perfil]||[]).concat([].concat(ESTILO[S.estilo]||[])).flatMap(a=>Array.isArray(a.efeitos)?a.efeitos:[]);
+}
 function autoCards(kind,q){
   if(kind!=="habs")return "";
   if(!S.perfil&&!S.estilo)return `<p class="empty" style="margin:8px 0">Escolha um Perfil e um Estilo de Combate na ficha para ver as habilidades deles aqui.</p>`;
@@ -425,24 +440,30 @@ function autoCards(kind,q){
 // ===== Conteúdo editável pelo painel admin (Supabase) =====
 // Cole abaixo a URL e a chave pública do seu projeto. Se ficar como está, o app usa só os textos acima.
 const SB={url:"https://sheysneewzwywozyksem.supabase.co",key:"sb_publishable_NZMTruyoWUF5yhXd_DwP2w_8KYlctSZ"},CK="ficha-rpg-conteudo";
-function aplicarConteudo(rows){
+function aplicarConteudo(rows,catalogos){
   if(!Array.isArray(rows)||!rows.length)return false;
   const P={},E={};
   rows.forEach(r=>{
-    const a={t:r.titulo,x:r.texto};
+    const a={t:r.titulo,x:r.texto,efeitos:Array.isArray(r.efeitos)?r.efeitos:[]};
     if(r.tipo==="perfil")(P[r.grupo]=P[r.grupo]||[]).push(a);
     else if(r.tipo==="estilo")(E[r.grupo]=E[r.grupo]||[]).push(a);
   });
-  PERF=P;ESTILO=E;return true;
+  PERF=P;ESTILO=E;
+  if(Array.isArray(catalogos)&&catalogos.length){
+    PERFIS=catalogos.filter(r=>r.tipo==="perfil"&&r.ativo!==false).sort((a,b)=>(a.ordem||0)-(b.ordem||0)).map(r=>r.nome);
+    ESTILOS=catalogos.filter(r=>r.tipo==="estilo"&&r.ativo!==false).sort((a,b)=>(a.ordem||0)-(b.ordem||0)).map(r=>r.nome);
+  }else{PERFIS=Object.keys(P);ESTILOS=Object.keys(E)}
+  rCatalogos();return true;
 }
 async function carregarConteudo(){
-  try{const c=JSON.parse(localStorage.getItem(CK)||"null");if(c)aplicarConteudo(c)}catch(e){}
+  try{const c=JSON.parse(localStorage.getItem(CK)||"null");if(c)aplicarConteudo(c.conteudo||c,c.catalogos)}catch(e){}
   if(!SB.url||SB.url.indexOf("COLE")===0||!navigator.onLine)return;
   try{
-    const r=await fetch(SB.url+"/rest/v1/conteudo?select=tipo,grupo,titulo,texto&ativo=eq.true&order=ordem.asc,id.asc",{headers:{apikey:SB.key}});
+    const [r,rc]=await Promise.all([fetch(SB.url+"/rest/v1/conteudo?select=*&ativo=eq.true&order=ordem.asc,id.asc",{headers:{apikey:SB.key}}),fetch(SB.url+"/rest/v1/catalogos?select=*&ativo=eq.true&order=ordem.asc,id.asc",{headers:{apikey:SB.key}})]);
     if(!r.ok)return;
     const rows=await r.json();
-    if(aplicarConteudo(rows)){try{localStorage.setItem(CK,JSON.stringify(rows))}catch(e){}if($("#l-habs"))rCards("habs")}
+    const catalogos=rc.ok?await rc.json():null;
+    if(aplicarConteudo(rows,catalogos)){try{localStorage.setItem(CK,JSON.stringify({conteudo:rows,catalogos:catalogos}))}catch(e){}if($("#l-habs"))rCards("habs");rAttrs();rSkills();syncBars();rBars()}
   }catch(e){}
 }
 carregarConteudo();
@@ -451,7 +472,7 @@ function calcMax(k){
   const n=parseInt(S.nex)||0,d=S.attrs[k==="vida"?"fisico":k==="nocaute"?"mente":"emocao"];
   if(n<5||!d)return null;
   const inc=k==="pd"?2:d>=6?3:d===4?2:1;
-  const bx=(k==="vida"&&S.estilo==="Guardião"||k==="pd"&&S.estilo==="Ocultista")?Math.floor(n/10)*2:0;
+  const bx=efeitosAtivos().filter(e=>e.tipo==="maximo_por_nex"&&e.alvo===k).reduce((s,e)=>s+Math.floor(n/(Number(e.cada)||10))*(Number(e.valor)||0),0);
   return (k==="pd"?6:12)+d+(n/5-1)*inc+bx;
 }
 function syncBars(){
@@ -481,12 +502,11 @@ function rollSound(){
     }
   }catch(e){}
 }
-const SKP={"Duelista":["Luta","Reflexos"],"Assassino":["Velocidade"],"Ocultista":["Ocultismo","Vontade"]};
-const skP=s=>(SKP[S.estilo]||[]).includes(s)?1:0;
+const skP=s=>efeitosAtivos().filter(e=>e.tipo==="passo_pericia"&&e.alvo===s).reduce((n,e)=>n+(Number(e.valor)||0),0);
 const baseSk=s=>S.skills[s]===undefined?4:S.skills[s];
 const effSk=s=>{const b=baseSk(s);return b?DICE[Math.min(DICE.length-1,DICE.indexOf(b)+skP(s))]:0};
 const LADD=[-2,1,2,3,4];
-const skE=(s,v)=>{const e=EXTRA[v];return s==="Medicina"&&S.estilo==="Socorrista"?LADD[Math.min(LADD.length-1,LADD.indexOf(e)+1)]:e};
+const skE=(s,v)=>{const e=EXTRA[v],n=efeitosAtivos().filter(x=>x.tipo==="bonus_pericia"&&x.alvo===s).reduce((a,x)=>a+(Number(x.valor)||0),0);return n?LADD[Math.min(LADD.length-1,LADD.indexOf(e)+n)]:e};
 const optsSk=(v,p)=>`<option value="">—</option>`+DICE.filter((d,i)=>i>=p).map(d=>`<option value="${d}" ${v==d?"selected":""}>d${d} ${NAMES[d]}</option>`).join("");
 function rd(n){try{const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;let x;do{crypto.getRandomValues(a);x=a[0]}while(x>=lim);return x%n+1}catch(e){return Math.floor(Math.random()*n)+1}}
 let LR=null;

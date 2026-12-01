@@ -2,6 +2,8 @@
 
 Arquivos deste pacote: `index.html`, `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png`.
 
+## Painel do Mestre
+
 ## Instalar no celular
 - **Android (Chrome):** menu ⋮ > **Instalar aplicativo** (ou Adicionar à tela inicial).
 - **iPhone (Safari):** botão Compartilhar > **Adicionar à Tela de Início**.

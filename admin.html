@@ -36,6 +36,9 @@ button:disabled{opacity:.5;cursor:default}
 .ord{width:80px}
 .vis{display:flex;align-items:center;gap:6px;font-size:14px}
 .vis input{width:auto}
+.effect{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.effect .row{margin-top:7px}
+.effect select,.effect input{flex:1 1 130px}
 </style>
 </head>
 <body>
@@ -66,6 +69,8 @@ button:disabled{opacity:.5;cursor:default}
     <div class="chips" id="grupos"></div>
     <div class="row" style="margin-bottom:12px">
       <button id="ng">+ Novo grupo</button>
+      <button id="eg">Renomear grupo</button>
+      <button id="tg">Ocultar grupo</button>
       <button id="na" class="pri">+ Nova habilidade</button>
     </div>
     <p class="small" id="aviso"></p>
@@ -82,7 +87,8 @@ const SB={url:"https://sheysneewzwywozyksem.supabase.co",key:"sb_publishable_NZM
 const $=s=>document.querySelector(s);
 const TIPOS={perfil:"Perfis",estilo:"Estilos de Combate"};
 const NOMES={perfil:"Perfil",estilo:"Estilo de Combate"};
-let db,rows=[],tipo="perfil",grupo=null,novos={perfil:[],estilo:[]},tt;
+let db,rows=[],catalogos=[],tipo="perfil",grupo=null,tt;
+const PERICIAS=["Velocidade","Força","Vigor","Luta","Reflexos","Conhecimento","Atenção","Ocultismo","Tática","Medicina","Vontade","Intuição","Enganação","Diplomacia","Intimidação"];
 
 function el(tag,attrs,...kids){
   const e=document.createElement(tag);
@@ -123,18 +129,22 @@ $("#lf").addEventListener("submit",async ev=>{
 $("#out").addEventListener("click",async()=>{await db.auth.signOut();rows=[];show("#login")});
 
 async function carregar(){
-  const {data,error}=await db.from("conteudo").select("*").order("ordem",{ascending:true}).order("id",{ascending:true});
-  if(error){toast("Erro ao carregar: "+error.message,true);return}
-  rows=data||[];
+  const [a,b]=await Promise.all([
+    db.from("conteudo").select("*").order("ordem",{ascending:true}).order("id",{ascending:true}),
+    db.from("catalogos").select("*").order("ordem",{ascending:true}).order("id",{ascending:true})
+  ]);
+  if(a.error||b.error){toast("Erro ao carregar: "+(a.error||b.error).message+". Execute o novo arquivo supabase.sql no Supabase.",true);return}
+  rows=a.data||[];catalogos=b.data||[];
   render();
 }
 
 function gruposDe(t){
   const s=[];
+  catalogos.forEach(r=>{if(r.tipo===t&&s.indexOf(r.nome)<0)s.push(r.nome)});
   rows.forEach(r=>{if(r.tipo===t&&s.indexOf(r.grupo)<0)s.push(r.grupo)});
-  novos[t].forEach(g=>{if(s.indexOf(g)<0)s.push(g)});
   return s;
 }
+function catalogoAtual(){return catalogos.find(r=>r.tipo===tipo&&r.nome===grupo)}
 
 function render(){
   const tb=$("#tipos");tb.replaceChildren();
@@ -143,10 +153,13 @@ function render(){
   const gs=gruposDe(tipo);
   if(!grupo||gs.indexOf(grupo)<0)grupo=gs[0]||null;
   const ch=$("#grupos");ch.replaceChildren();
-  gs.forEach(g=>ch.append(el("button",{class:g===grupo?"on":"",onclick:()=>{grupo=g;render()}},g)));
+  gs.forEach(g=>{const c=catalogos.find(x=>x.tipo===tipo&&x.nome===g);ch.append(el("button",{class:g===grupo?"on":"",onclick:()=>{grupo=g;render()}},g+(c&&c.ativo===false?" (oculto)":"")))});
   if(!gs.length)ch.append(el("span",{class:"small"},"Nenhum grupo ainda. Toque em Novo grupo."));
 
   $("#na").disabled=!grupo;
+  $("#eg").disabled=!catalogoAtual();
+  $("#tg").disabled=!catalogoAtual();
+  $("#tg").textContent=catalogoAtual()&&catalogoAtual().ativo===false?"Mostrar grupo":"Ocultar grupo";
   $("#aviso").textContent=grupo?"":"";
   const box=$("#cards");box.replaceChildren();
   if(!grupo)return;
@@ -162,11 +175,38 @@ function card(r){
   const vis=el("input",{type:"checkbox",checked:r.ativo!==false});
   const sv=el("button",{class:"pri"},"Salvar");
   const del=el("button",{class:"bad"},"Apagar");
+  const efeitos=Array.isArray(r.efeitos)?r.efeitos.map(e=>Object.assign({},e)):[];
+  const efbox=el("div",{class:"effect"});
+  const efeitoNome={passo_pericia:"Aumento de Passo em perícia",bonus_pericia:"Bônus em perícia",maximo_por_nex:"PV ou PD por NEX"};
+  function seletor(lista,valor,rotulo){return el("select",{"aria-label":rotulo},lista.map(x=>el("option",{value:x[0],selected:x[0]===valor},x[1])))}
+  function desenharEfeitos(){
+    efbox.replaceChildren(el("label",{class:"lb"},"Efeitos automáticos"));
+    if(!efeitos.length)efbox.append(el("p",{class:"small"},"Esta habilidade ainda não altera a ficha automaticamente."));
+    efeitos.forEach((e,i)=>{
+      const linha=el("div",{class:"row"});
+      const tp=seletor(Object.entries(efeitoNome),e.tipo||"passo_pericia","Tipo de efeito");
+      const alvos=e.tipo==="maximo_por_nex"?[["vida","PV"],["pd","PD"]]:PERICIAS.map(x=>[x,x]);
+      const alvo=seletor(alvos,e.alvo||alvos[0][0],"Alvo do efeito");
+      const valor=el("input",{type:"number",value:String(e.valor||1),"aria-label":"Valor do efeito",title:"Valor"});
+      const apagar=el("button",{class:"bad",onclick:()=>{efeitos.splice(i,1);desenharEfeitos()}},"Remover");
+      tp.addEventListener("change",()=>{e.tipo=tp.value;e.alvo=e.tipo==="maximo_por_nex"?"vida":"Luta";desenharEfeitos()});
+      alvo.addEventListener("change",()=>e.alvo=alvo.value);
+      valor.addEventListener("input",()=>e.valor=parseInt(valor.value,10)||0);
+      linha.append(tp,alvo,valor);
+      if(e.tipo==="maximo_por_nex"){
+        const cada=el("input",{type:"number",min:"1",value:String(e.cada||10),"aria-label":"A cada NEX",title:"A cada NEX"});
+        cada.addEventListener("input",()=>e.cada=Math.max(1,parseInt(cada.value,10)||10));linha.append(cada);
+      }
+      linha.append(apagar);efbox.append(linha);
+    });
+    efbox.append(el("button",{onclick:()=>{efeitos.push({tipo:"passo_pericia",alvo:"Luta",valor:1});desenharEfeitos()}},"+ Adicionar efeito"));
+  }
+  desenharEfeitos();
 
   sv.addEventListener("click",async()=>{
     const titulo=ti.value.trim();
     if(!titulo){toast("Dê um título à habilidade.",true);return}
-    const p={titulo:titulo,texto:tx.value,ordem:parseInt(od.value,10)||0,ativo:vis.checked};
+    const p={titulo:titulo,texto:tx.value,ordem:parseInt(od.value,10)||0,ativo:vis.checked,efeitos:efeitos};
     sv.disabled=true;
     let res;
     if(r.id)res=await db.from("conteudo").update(p).eq("id",r.id).select();
@@ -190,7 +230,7 @@ function card(r){
 
   return el("div",{class:"box"},
     el("label",{class:"lb"},"Título"),ti,
-    el("label",{class:"lb"},"Texto"),tx,
+    el("label",{class:"lb"},"Texto"),tx,efbox,
     el("div",{class:"row",style:"margin-top:10px"},
       el("label",{class:"vis"},"Ordem",od),
       el("label",{class:"vis"},vis,"Visível para os jogadores"),
@@ -199,12 +239,32 @@ function card(r){
   );
 }
 
-$("#ng").addEventListener("click",()=>{
+$("#ng").addEventListener("click",async()=>{
   const n=(prompt("Nome do novo "+NOMES[tipo]+" (exatamente como aparece na ficha):")||"").trim();
   if(!n)return;
-  if(gruposDe(tipo).indexOf(n)<0)novos[tipo].push(n);
-  grupo=n;render();
-  if(!document.querySelector("#cards .box"))$("#na").click();
+  if(gruposDe(tipo).some(g=>g.toLocaleLowerCase()===n.toLocaleLowerCase())){toast("Já existe um grupo com esse nome.",true);return}
+  const ordem=catalogos.filter(r=>r.tipo===tipo).reduce((m,r)=>Math.max(m,r.ordem||0),0)+1;
+  const {error}=await db.from("catalogos").insert({tipo:tipo,nome:n,ordem:ordem,ativo:true});
+  if(error){toast("Erro ao criar grupo: "+error.message,true);return}
+  grupo=n;await carregar();
+});
+$("#eg").addEventListener("click",async()=>{
+  const c=catalogoAtual();if(!c)return;
+  const n=(prompt("Novo nome do "+NOMES[tipo]+":",c.nome)||"").trim();
+  if(!n||n===c.nome)return;
+  if(gruposDe(tipo).some(g=>g!==c.nome&&g.toLocaleLowerCase()===n.toLocaleLowerCase())){toast("Já existe um grupo com esse nome.",true);return}
+  const a=await db.from("catalogos").update({nome:n}).eq("id",c.id).select();
+  if(a.error||!a.data||!a.data.length){toast("Erro ao renomear: "+(a.error?a.error.message:"sem permissão"),true);return}
+  const b=await db.from("conteudo").update({grupo:n}).eq("tipo",tipo).eq("grupo",c.nome);
+  if(b.error){toast("O catálogo foi renomeado, mas as habilidades não: "+b.error.message,true);return}
+  grupo=n;toast("Grupo renomeado.");await carregar();
+});
+$("#tg").addEventListener("click",async()=>{
+  const c=catalogoAtual();if(!c)return;
+  const ativo=c.ativo===false;
+  const {error}=await db.from("catalogos").update({ativo:ativo}).eq("id",c.id);
+  if(error){toast("Erro ao alterar grupo: "+error.message,true);return}
+  toast(ativo?"Grupo visível para os jogadores.":"Grupo oculto para os jogadores.");await carregar();
 });
 $("#na").addEventListener("click",()=>{
   if(!grupo)return;
