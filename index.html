@@ -400,29 +400,7 @@ function rInvInfo(){
 }
 const chkLow=()=>{if(low()!==lastLow){rAttrs();rSkills()}};
 $("#nex").innerHTML='<option value="">—</option>'+Array.from({length:20},(_,i)=>`<option>${(i+1)*5}%</option>`).join("");
-let PERFIS=["Analista","Executor","Vigilante"],ESTILOS=["Duelista","Guardião","Atirador","Assassino","Ocultista","Socorrista"];
-let PERF={
-Analista:[
-{t:"Avaliação do Analista",x:"Uma vez por rodada, você pode gastar um turno para realizar uma avaliação do alvo ou do ambiente. Ao fazê-la, você ganha 2 marcadores de análise, que podem ser gastos para alterar os valores dos dados de uma rolagem. No NEX 30, os marcadores de análise em uma rodada de avaliação sobem para 3."},
-{t:"Análise Aplicada",x:"Uma vez por rodada, você pode gastar 4 PD para ganhar um bônus de +2d4 em quaisquer testes que não sejam de combate (ataques ou reações. Testes de lesão ou trauma são aplicáveis)."}],
-Vigilante:[
-{t:"Suporte do Vigilante",x:"Uma vez por rodada, você pode gastar 2 PD para re-rolar um dado seu ou de um aliado, exceto dados com resultado 1."},
-{t:"Reação em Vigilância",x:"Uma vez por rodada, você pode gastar 3 PD para tomar a frente de um aliado, seja agindo na sua frente, como se pulasse na iniciativa, ou apenas na reação na sua frente (tomar o ataque em seu lugar)."}],
-Executor:[
-{t:"Ímpeto de Executor",x:"A cada teste com resultado falho, ou seja, que você falhou, você ganha um Ímpeto. Um Ímpeto fornece um bônus de 1d4 em quaisquer testes até o fim da cena. Com 3 Ímpetos, você ganha uma ação extra na rodada ou um aumento de Passo em uma perícia à sua escolha até o fim da cena."},
-{t:"Determinado para Executar",x:"Ao tirar um sucesso crítico, você ganha 1d4 PD."}]};
-let ESTILO={
-"Duelista":{t:"Mestre do Duelo",x:"Você ganha um aumento de Passo em Luta e em Reflexos, e seus ataques corpo a corpo causam +2 de dano, e ataques desarmados causam dano de RA."},
-"Guardião":{t:"Inquebrável",x:"Você ganha +2 PV atuais e máximos a cada 10% de NEX. Além disso, recebe +1d8 em testes de Trauma e de Lesão."},
-"Atirador":{t:"Disparar para Matar",x:"Seus acertos críticos de disparo causam dano máximo (equivalente à maior paridade crítica possível dos dados)."},
-"Assassino":{t:"Ataque Furtivo",x:"Você ganha um aumento de Passo em Velocidade. Além disso, seus acertos em ataques furtivos causam +2 de dano e deixam o alvo sangrando (-1d6 PV por rodada. Teste de Vigor DT Velocidade anula o efeito, até 3 sangramentos cumulativos)."},
-"Ocultista":{t:"Especialista do Oculto",x:"Você ganha um aumento de Passo em Ocultismo e Vontade. Além disso, a cada 10% de NEX, ganha +2 PD atuais e máximos."},
-"Socorrista":{t:"Médico de Campo",x:"Você ganha +1 de bônus em rolagens de Medicina. Além disso, soma sua Mente na cura de itens ou rituais.",efeitos:[{tipo:"bonus_pericia",alvo:"Medicina",valor:1}]}};
-PERFIS.forEach(n=>{PERF[n].forEach(a=>a.efeitos=a.efeitos||[])});
-Object.assign(ESTILO.Duelista,{efeitos:[{tipo:"passo_pericia",alvo:"Luta",valor:1},{tipo:"passo_pericia",alvo:"Reflexos",valor:1}]});
-Object.assign(ESTILO.Guardião,{efeitos:[{tipo:"maximo_por_nex",alvo:"vida",valor:2,cada:10}]});
-Object.assign(ESTILO.Assassino,{efeitos:[{tipo:"passo_pericia",alvo:"Velocidade",valor:1}]});
-Object.assign(ESTILO.Ocultista,{efeitos:[{tipo:"passo_pericia",alvo:"Ocultismo",valor:1},{tipo:"passo_pericia",alvo:"Vontade",valor:1},{tipo:"maximo_por_nex",alvo:"pd",valor:2,cada:10}]});
+let PERFIS=[],ESTILOS=[],PERF={},ESTILO={};
 function rCatalogos(){
   const op=(lista,v,primeiro)=>`<option value="">${primeiro}</option>`+lista.concat(v&&!lista.includes(v)?[v]:[]).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("");
   $("#perfil").innerHTML=op(PERFIS,S.perfil,"Escolher");

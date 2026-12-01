@@ -39,6 +39,7 @@ button:disabled{opacity:.5;cursor:default}
 .effect{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
 .effect .row{margin-top:7px}
 .effect select,.effect input{flex:1 1 130px}
+.effect .vis input{width:86px}
 </style>
 </head>
 <body>
@@ -63,7 +64,7 @@ button:disabled{opacity:.5;cursor:default}
   <section id="app" hidden>
     <div class="row" style="justify-content:space-between;margin-bottom:10px">
       <span class="small" id="who"></span>
-      <button id="out">Sair</button>
+      <span><button id="undo" disabled>Desfazer</button> <button id="out">Sair</button></span>
     </div>
     <div class="row seg" id="tipos"></div>
     <div class="chips" id="grupos"></div>
@@ -71,6 +72,7 @@ button:disabled{opacity:.5;cursor:default}
       <button id="ng">+ Novo grupo</button>
       <button id="eg">Renomear grupo</button>
       <button id="tg">Ocultar grupo</button>
+      <button id="dg" class="bad">Apagar grupo</button>
       <button id="na" class="pri">+ Nova habilidade</button>
     </div>
     <p class="small" id="aviso"></p>
@@ -87,7 +89,7 @@ const SB={url:"https://sheysneewzwywozyksem.supabase.co",key:"sb_publishable_NZM
 const $=s=>document.querySelector(s);
 const TIPOS={perfil:"Perfis",estilo:"Estilos de Combate"};
 const NOMES={perfil:"Perfil",estilo:"Estilo de Combate"};
-let db,rows=[],catalogos=[],tipo="perfil",grupo=null,tt;
+let db,rows=[],catalogos=[],tipo="perfil",grupo=null,tt,ultimoDesfazer=null;
 const PERICIAS=["Velocidade","Força","Vigor","Luta","Reflexos","Conhecimento","Atenção","Ocultismo","Tática","Medicina","Vontade","Intuição","Enganação","Diplomacia","Intimidação"];
 
 function el(tag,attrs,...kids){
@@ -96,13 +98,15 @@ function el(tag,attrs,...kids){
     const v=attrs[k];
     if(k==="class")e.className=v;
     else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),v);
-    else if(k==="value"||k==="checked"||k==="disabled")e[k]=v;
+    else if(k==="value"||k==="checked"||k==="disabled"||k==="selected")e[k]=v;
     else e.setAttribute(k,v);
   }
   kids.flat().forEach(c=>{if(c!=null)e.append(c)});
   return e;
 }
 function toast(t,err){const x=$("#toast");x.textContent=t;x.className=err?"err":"";x.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{x.hidden=true},err?6000:2500)}
+function registrarDesfazer(nome,acao){ultimoDesfazer={nome:nome,acao:acao};$("#undo").disabled=false;$("#undo").textContent="Desfazer: "+nome}
+$("#undo").addEventListener("click",async()=>{if(!ultimoDesfazer)return;const u=ultimoDesfazer;ultimoDesfazer=null;$("#undo").disabled=true;$("#undo").textContent="Desfazer";try{const recarregar=await u.acao();if(recarregar!==false)await carregar();toast("Alteração desfeita.")}catch(e){toast("Não foi possível desfazer: "+e.message,true)}});
 function show(id){["#cfg","#login","#app"].forEach(s=>{$(s).hidden=s!==id})}
 
 async function start(){
@@ -159,6 +163,7 @@ function render(){
   $("#na").disabled=!grupo;
   $("#eg").disabled=!catalogoAtual();
   $("#tg").disabled=!catalogoAtual();
+  $("#dg").disabled=!catalogoAtual();
   $("#tg").textContent=catalogoAtual()&&catalogoAtual().ativo===false?"Mostrar grupo":"Ocultar grupo";
   $("#aviso").textContent=grupo?"":"";
   const box=$("#cards");box.replaceChildren();
@@ -179,6 +184,7 @@ function card(r){
   const efbox=el("div",{class:"effect"});
   const efeitoNome={passo_pericia:"Aumento de Passo em perícia",bonus_pericia:"Bônus em perícia",maximo_por_nex:"PV ou PD por NEX"};
   function seletor(lista,valor,rotulo){return el("select",{"aria-label":rotulo},lista.map(x=>el("option",{value:x[0],selected:x[0]===valor},x[1])))}
+  function campo(rotulo,controle){return el("label",{class:"vis"},rotulo,controle)}
   function desenharEfeitos(){
     efbox.replaceChildren(el("label",{class:"lb"},"Efeitos automáticos"));
     if(!efeitos.length)efbox.append(el("p",{class:"small"},"Esta habilidade ainda não altera a ficha automaticamente."));
@@ -187,15 +193,15 @@ function card(r){
       const tp=seletor(Object.entries(efeitoNome),e.tipo||"passo_pericia","Tipo de efeito");
       const alvos=e.tipo==="maximo_por_nex"?[["vida","PV"],["pd","PD"]]:PERICIAS.map(x=>[x,x]);
       const alvo=seletor(alvos,e.alvo||alvos[0][0],"Alvo do efeito");
-      const valor=el("input",{type:"number",value:String(e.valor||1),"aria-label":"Valor do efeito",title:"Valor"});
-      const apagar=el("button",{class:"bad",onclick:()=>{efeitos.splice(i,1);desenharEfeitos()}},"Remover");
+      const valor=el("input",{type:"number",value:String(e.valor??1),"aria-label":"Valor do efeito"});
+      const apagar=el("button",{class:"bad",onclick:()=>{if(!confirm("Remover este efeito automático?"))return;const antigo=Object.assign({},e);efeitos.splice(i,1);registrarDesfazer("remover efeito",async()=>{efeitos.splice(i,0,antigo);desenharEfeitos();return false});desenharEfeitos()}},"Remover");
       tp.addEventListener("change",()=>{e.tipo=tp.value;e.alvo=e.tipo==="maximo_por_nex"?"vida":"Luta";desenharEfeitos()});
       alvo.addEventListener("change",()=>e.alvo=alvo.value);
       valor.addEventListener("input",()=>e.valor=parseInt(valor.value,10)||0);
-      linha.append(tp,alvo,valor);
+      linha.append(campo("Efeito",tp),campo(e.tipo==="maximo_por_nex"?"Recurso":"Perícia",alvo),campo("Valor",valor));
       if(e.tipo==="maximo_por_nex"){
-        const cada=el("input",{type:"number",min:"1",value:String(e.cada||10),"aria-label":"A cada NEX",title:"A cada NEX"});
-        cada.addEventListener("input",()=>e.cada=Math.max(1,parseInt(cada.value,10)||10));linha.append(cada);
+        const cada=el("input",{type:"number",min:"1",value:String(e.cada||10),"aria-label":"A cada NEX"});
+        cada.addEventListener("input",()=>e.cada=Math.max(1,parseInt(cada.value,10)||10));linha.append(campo("A cada NEX",cada));
       }
       linha.append(apagar);efbox.append(linha);
     });
@@ -214,16 +220,20 @@ function card(r){
     sv.disabled=false;
     if(res.error){toast("Erro ao salvar: "+res.error.message,true);return}
     if(!res.data||!res.data.length){toast("Nada foi salvo. Seu usuário está na tabela admins?",true);return}
+    const antes=r.id?{titulo:r.titulo,texto:r.texto,ordem:r.ordem,ativo:r.ativo,efeitos:r.efeitos}:null;
+    if(antes)registrarDesfazer("salvar habilidade",async()=>{const z=await db.from("conteudo").update(antes).eq("id",r.id);if(z.error)throw z.error});
+    else {const id=res.data[0]&&res.data[0].id;if(id)registrarDesfazer("criar habilidade",async()=>{const z=await db.from("conteudo").delete().eq("id",id);if(z.error)throw z.error})}
     toast("Salvo.");
     await carregar();
   });
 
   del.addEventListener("click",async()=>{
-    if(!r.id){rows=rows.filter(x=>x!==r);render();return}
+    if(!r.id){if(confirm("Apagar esta habilidade?")){rows=rows.filter(x=>x!==r);render()}return}
     if(!confirm("Apagar \""+(r.titulo||"esta habilidade")+"\"?"))return;
-    const res=await db.from("conteudo").delete().eq("id",r.id).select();
+    const antigo=Object.assign({},r),res=await db.from("conteudo").delete().eq("id",r.id).select();
     if(res.error){toast("Erro ao apagar: "+res.error.message,true);return}
     if(!res.data||!res.data.length){toast("Nada foi apagado. Seu usuário está na tabela admins?",true);return}
+    registrarDesfazer("apagar habilidade",async()=>{const p=Object.assign({},antigo);delete p.id;const z=await db.from("conteudo").insert(p);if(z.error)throw z.error});
     toast("Apagada.");
     await carregar();
   });
@@ -244,8 +254,9 @@ $("#ng").addEventListener("click",async()=>{
   if(!n)return;
   if(gruposDe(tipo).some(g=>g.toLocaleLowerCase()===n.toLocaleLowerCase())){toast("Já existe um grupo com esse nome.",true);return}
   const ordem=catalogos.filter(r=>r.tipo===tipo).reduce((m,r)=>Math.max(m,r.ordem||0),0)+1;
-  const {error}=await db.from("catalogos").insert({tipo:tipo,nome:n,ordem:ordem,ativo:true});
+  const {data,error}=await db.from("catalogos").insert({tipo:tipo,nome:n,ordem:ordem,ativo:true}).select();
   if(error){toast("Erro ao criar grupo: "+error.message,true);return}
+  const id=data[0]&&data[0].id;if(id)registrarDesfazer("criar grupo",async()=>{const z=await db.from("catalogos").delete().eq("id",id);if(z.error)throw z.error});
   grupo=n;await carregar();
 });
 $("#eg").addEventListener("click",async()=>{
@@ -257,14 +268,26 @@ $("#eg").addEventListener("click",async()=>{
   if(a.error||!a.data||!a.data.length){toast("Erro ao renomear: "+(a.error?a.error.message:"sem permissão"),true);return}
   const b=await db.from("conteudo").update({grupo:n}).eq("tipo",tipo).eq("grupo",c.nome);
   if(b.error){toast("O catálogo foi renomeado, mas as habilidades não: "+b.error.message,true);return}
+  registrarDesfazer("renomear grupo",async()=>{let z=await db.from("catalogos").update({nome:c.nome}).eq("id",c.id);if(z.error)throw z.error;z=await db.from("conteudo").update({grupo:c.nome}).eq("tipo",tipo).eq("grupo",n);if(z.error)throw z.error});
   grupo=n;toast("Grupo renomeado.");await carregar();
 });
 $("#tg").addEventListener("click",async()=>{
   const c=catalogoAtual();if(!c)return;
   const ativo=c.ativo===false;
+  if(!confirm(ativo?"Mostrar este grupo para os jogadores?":"Ocultar este grupo para os jogadores?"))return;
   const {error}=await db.from("catalogos").update({ativo:ativo}).eq("id",c.id);
   if(error){toast("Erro ao alterar grupo: "+error.message,true);return}
+  registrarDesfazer(ativo?"mostrar grupo":"ocultar grupo",async()=>{const z=await db.from("catalogos").update({ativo:!ativo}).eq("id",c.id);if(z.error)throw z.error});
   toast(ativo?"Grupo visível para os jogadores.":"Grupo oculto para os jogadores.");await carregar();
+});
+$("#dg").addEventListener("click",async()=>{
+  const c=catalogoAtual();if(!c)return;
+  if(!confirm("Apagar o grupo "+c.nome+" e todas as suas habilidades?"))return;
+  const antigas=rows.filter(r=>r.tipo===tipo&&r.grupo===c.nome).map(r=>Object.assign({},r));
+  let z=await db.from("conteudo").delete().eq("tipo",tipo).eq("grupo",c.nome);if(z.error){toast("Erro ao apagar habilidades: "+z.error.message,true);return}
+  z=await db.from("catalogos").delete().eq("id",c.id);if(z.error){toast("As habilidades foram apagadas, mas o grupo não: "+z.error.message,true);return}
+  registrarDesfazer("apagar grupo",async()=>{let q=Object.assign({},c);delete q.id;let a=await db.from("catalogos").insert(q);if(a.error)throw a.error;if(antigas.length){a=await db.from("conteudo").insert(antigas.map(r=>{const p=Object.assign({},r);delete p.id;return p}));if(a.error)throw a.error}});
+  grupo=null;toast("Grupo apagado.");await carregar();
 });
 $("#na").addEventListener("click",()=>{
   if(!grupo)return;
