@@ -163,7 +163,7 @@ body.vendo #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .cbc.off{opacity:.6}
 .cbh{display:flex;align-items:center;gap:8px}
 .cbh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cbg{font-size:22px;line-height:1;padding:6px 8px;margin:-6px 0 -6px -6px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:var(--mut)}
+.cbg{font-size:22px;line-height:1;padding:10px 12px;margin:-10px 0 -10px -10px;-webkit-touch-callout:none;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:var(--mut)}
 .cbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
 .cbst{text-align:center;min-width:0}
 .cbct{display:flex;align-items:center;justify-content:center;gap:2px;margin-top:4px}
@@ -173,6 +173,8 @@ body.vendo #toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .cbtop{display:flex;align-items:center;gap:10px;margin:6px 0}
 .cbrod{font-weight:800;font-size:16px;white-space:nowrap}
 .cbtop .cbprox{flex:1;margin:0}
+.cbar{padding:6px 9px;font-size:13px;line-height:1}
+.cmbtn[disabled]{opacity:.3}
 .cbq{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 </style>
 </head>
@@ -1202,8 +1204,10 @@ async function carregaComb(){
   rComb();
 }
 const cbV=v=>v===null||v===undefined?"—":esc(v);
-function cardComb(x,vez){
-  let h='<div class="cbc'+(vez?' vez':'')+(x.sumiu?' off':'')+'" data-id="'+esc(x.id)+'"><div class="cbh"><span class="cbg" data-grip title="Arraste para mudar a ordem">☰</span><b>'+esc(x.nome||"Sem nome")+'</b>';
+function cardComb(x,vez,i,n){
+  let h='<div class="cbc'+(vez?' vez':'')+(x.sumiu?' off':'')+'" data-id="'+esc(x.id)+'"><div class="cbh"><span class="cbg" data-grip title="Arraste para mudar a ordem">☰</span><b>'+esc(x.nome||"Sem nome")+'</b>'
+    +'<button class="cmbtn cbar" data-cb="mov" data-id="'+esc(x.id)+'" data-dir="-1" aria-label="Subir na ordem"'+(i===0?' disabled':'')+'>▲</button>'
+    +'<button class="cmbtn cbar" data-cb="mov" data-id="'+esc(x.id)+'" data-dir="1" aria-label="Descer na ordem"'+(i===n-1?' disabled':'')+'>▼</button>';
   if(x.tipo==="ficha"&&!x.sumiu)h+='<button class="cmbtn" data-cb="ficha" data-o="'+esc(x.dono)+'" data-l="'+esc(x.local_id)+'" title="Abrir a ficha">Ficha</button>';
   h+='<button class="cmbtn" data-cb="tira" data-id="'+esc(x.id)+'" title="Tirar do combate">✕</button></div>';
   if(x.sumiu)return h+'<small>A ficha deste personagem não está mais disponível.</small></div>';
@@ -1242,7 +1246,7 @@ function rComb(){
   h+='<div class="cmb"><button data-cb="add">'+(CB.add?'Fechar adição':'Adicionar combatentes')+'</button><button data-cb="atualiza">Atualizar</button></div>';
   if(CB.add)h+=addPainel(d);
   if(!d.combatentes.length)h+='<p class="empty">Nenhum combatente. Toque em Adicionar combatentes.</p>';
-  else h+='<div id="cblista">'+d.combatentes.map(x=>cardComb(x,x.id===d.turno_id)).join("")+'</div><small style="margin-top:8px;line-height:1.35">Arraste o ☰ para mudar a ordem da iniciativa. Toque no valor para digitar (ex.: 12, +5 ou -3).</small>';
+  else h+='<div id="cblista">'+d.combatentes.map((x,i)=>cardComb(x,x.id===d.turno_id,i,d.combatentes.length)).join("")+'</div><small style="margin-top:8px;line-height:1.35">Mude a ordem da iniciativa arrastando o ☰ ou com as setas ▲ ▼. Toque no valor para digitar (ex.: 12, +5 ou -3).</small>';
   h+='<div style="margin-top:20px"><button class="cmbtn" data-cb="reinicia">Reiniciar rodadas</button></div>';
   if(CB.conf==="reinicia")h+=confirma("Voltar para a rodada 1 e tirar a vez de todos?","reiniciasim");
   sec.innerHTML=h+cbMsgHtml();
@@ -1283,7 +1287,7 @@ function ajusta(id,barra,valor){
   const x=CB.dados.combatentes.find(y=>y.id===id);if(!x)return;
   const b=BARRAS.find(y=>y[0]===barra),v=Math.max(0,Math.min(99999,Math.round(valor)));
   x[b[1]]=v;
-  const card=document.querySelector('.cbc[data-id="'+id+'"]');if(card)card.outerHTML=cardComb(x,x.id===CB.dados.turno_id);
+  const card=document.querySelector('.cbc[data-id="'+id+'"]');if(card)card.outerHTML=cardComb(x,x.id===CB.dados.turno_id,CB.dados.combatentes.indexOf(x),CB.dados.combatentes.length);
   filaAj[id]=(filaAj[id]||Promise.resolve()).then(()=>rest("POST","rpc/combate_ajustar",{p_combatente:id,p_barra:barra,p_valor:v})).catch(e=>{cbMsg(cbErro(e),true);carregaComb()});
 }
 function editaValor(id,barra){
@@ -1306,11 +1310,27 @@ async function tiraComb(id){
     await rest("DELETE","combatentes?id=eq."+enc(id));
   },"Tirado do combate.");
 }
+let filaOrd=Promise.resolve();
+function enviaOrdem(ids){
+  filaOrd=filaOrd.then(()=>rest("POST","rpc/combate_reordenar",{p_combate:CB.atual,p_ids:ids})).catch(e=>{cbMsg(cbErro(e),true);carregaComb()});
+}
 async function reordena(ids){
   const d=CB.dados;
   d.combatentes.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));d.combatentes.forEach((x,i)=>x.ordem=i+1);
-  try{await rest("POST","rpc/combate_reordenar",{p_combate:CB.atual,p_ids:ids})}
-  catch(e){cbMsg(cbErro(e),true);await carregaComb()}
+  const lista=document.querySelector("#cblista");   // redesenha para atualizar as setas do primeiro e do último
+  if(lista)lista.innerHTML=d.combatentes.map((x,k)=>cardComb(x,x.id===d.turno_id,k,d.combatentes.length)).join("");
+  enviaOrdem(ids);
+}
+function move(id,dir){
+  const l=CB.dados.combatentes,i=l.findIndex(x=>x.id===id),j=i+dir;
+  if(i<0||j<0||j>=l.length)return;
+  [l[i],l[j]]=[l[j],l[i]];l.forEach((x,k)=>x.ordem=k+1);
+  const lista=document.querySelector("#cblista");
+  if(lista){
+    lista.innerHTML=l.map((x,k)=>cardComb(x,x.id===CB.dados.turno_id,k,l.length)).join("");
+    const c=lista.querySelector('.cbc[data-id="'+id+'"]');if(c&&c.scrollIntoView)c.scrollIntoView({block:"nearest"});
+  }
+  enviaOrdem(l.map(x=>x.id));
 }
 
 // --- arrastar para mudar a ordem ---
@@ -1360,6 +1380,7 @@ async function acaoCb(a,b){
   }
   if(a==="addq")return addRapido();
   if(a==="prox")return proximoTurno();
+  if(a==="mov")return move(d.id,Number(d.dir));
   if(a==="aj"){const x=CB.dados.combatentes.find(y=>y.id===d.id),bb=BARRAS.find(y=>y[0]===d.b);if(x&&bb)ajusta(d.id,d.b,(Number(x[bb[1]])||0)+Number(d.delta));return}
   if(a==="edv")return editaValor(d.id,d.b);
   if(a==="tira")return tiraComb(d.id);
